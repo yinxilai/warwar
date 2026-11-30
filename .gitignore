@@ -1,0 +1,17 @@
+# Cocos Creator 生成物
+library/
+temp/
+local/
+build/
+profiles/
+native/
+.creator/
+
+# 依赖
+node_modules/
+extensions/*/node_modules/
+
+# 系统 / 编辑器
+.DS_Store
+*.log
+*.zip

@@ -1,0 +1,639 @@
+import {
+  _decorator, Component, Node, Graphics, Label, UIOpacity,
+  resources, SpriteFrame, Sprite, Texture2D, Color, UITransform,
+} from 'cc';
+import {
+  COLORS, node2d, gfx, blob, label, button, toast, punch, floatText, showAd, confirmDialog, hex,
+} from './warwarKit';
+import {
+  UNITS, KIND_ORDER, ENEMY_COLOR, BATTLE, levelConfig, levelDef, REWARD, AD_SLOTS, UNIT_UPGRADE,
+  CONVERT, REVIVE, CARRY_OUT, Kind, Side,
+} from './warwarConfig';
+import { Save } from './warwarSave';
+
+const { ccclass } = _decorator;
+
+interface Unit {
+  node: Node; hpFill: Node; kind: Kind; side: Side;
+  speed: number; hp: number; maxHp: number; atk: number; size: number; cd: number; dead: boolean;
+}
+
+type State = 'idle' | 'playing' | 'paused' | 'win' | 'lose' | 'revive';
+
+@ccclass('warwarBattle')
+export class WarwarBattle extends Component {
+  public onFinish: ((level: number, win: boolean, stars: number, diamond: number) => void) | null = null;
+  public onExit: (() => void) | null = null;
+
+  private state: State = 'idle';
+  private level = 1;
+  private waveIndex = 1;
+  private wallHp = BATTLE.wallHp;
+  private gold = 0;
+  private castleHp = 0;
+  private castleMax = 0;
+  private reviveUsed = false;
+  private adUpLv = 0;
+  private diamondEarned = 0;
+
+  private units: Unit[] = [];
+  private queue: { kind: Kind; delay: number }[] = [];
+  private waveTimer = 0;
+
+  private goldLabel: Label | null = null;
+  private waveLabel: Label | null = null;
+  private wallLabel: Label | null = null;
+  private castleLabel: Label | null = null;
+  private tipLabel: Label | null = null;
+  private adUpLabel: Label | null = null;
+  private wallSegs: Node[] = [];
+  private wallBody: Graphics | null = null;
+  private castleFill: Node | null = null;
+  private frames: Record<string, SpriteFrame> = {};
+
+  onLoad() { this.preloadSprites(); }
+
+  private preloadSprites() {
+    for (const key of ['caveman_fist', 'caveman_stick']) {
+      resources.load('sprites/' + key + '/spriteFrame', SpriteFrame, (err, sf) => {
+        if (err || !sf) return;
+        this.frames[key] = sf;
+        const tex = sf.texture as Texture2D;
+        if (tex && tex.setFilters) tex.setFilters(Texture2D.Filter.NEAREST, Texture2D.Filter.NEAREST);
+      });
+    }
+  }
+  onDestroy() { this.unscheduleAllCallbacks(); }
+
+  startLevel(level: number) {
+    this.unscheduleAllCallbacks();
+    this.level = Math.max(1, level);
+    this.waveIndex = 1;
+    this.wallHp = BATTLE.wallHp;
+    this.gold = BATTLE.goldStart;
+    this.reviveUsed = false;
+    this.adUpLv = 0;
+    this.diamondEarned = 0;
+    this.units = [];
+    this.queue = [];
+    this.waveTimer = 0;
+
+    const def = levelDef(this.level);
+    this.castleMax = def.castleHp;
+    this.castleHp = def.castleHp;
+
+    this.state = 'playing';
+    this.node.destroyAllChildren();
+    this.wallSegs = [];
+
+    this.buildStage();
+    this.buildHud();
+    this.buildBottom();
+    this.refreshWall();
+    this.refreshCastle();
+    this.startWave();
+  }
+
+  // ---------- 场景 ----------
+  private buildStage() {
+    const root = this.node;
+    const sky = gfx(root, 'Sky');
+    blob(sky, COLORS.sky, () => sky.rect(-375, 130, 750, 540), COLORS.sky, 0);
+    const grass = gfx(root, 'Grass');
+    blob(grass, COLORS.grass, () => grass.rect(-375, -667, 750, 797), COLORS.grassDark, 0);
+    const road = gfx(root, 'Road');
+    blob(road, COLORS.road, () => road.rect(-375, -85, 750, 170), COLORS.roadDark, 0);
+    const edge = gfx(root, 'Edge');
+    blob(edge, COLORS.roadDark, () => edge.rect(-375, 88, 750, 8), COLORS.ink, 0);
+    blob(edge, COLORS.roadDark, () => edge.rect(-375, -96, 750, 8), COLORS.ink, 0);
+
+    this.tree(-230, 470, 0.9);
+    this.tree(140, 520, 0.75);
+    this.rock(40, 420, 0.85);
+    this.rock(-300, 340, 0.7);
+
+    const wall = node2d(root, 'Wall', 130, 300, BATTLE.wallX, 0);
+    this.wallBody = wall.addComponent(Graphics);
+    this.paintWall(false);
+    const roofL = gfx(wall, 'RoofL', 0, 0);
+    blob(roofL, '#C98C4A', () => {
+      roofL.moveTo(-78, 60); roofL.lineTo(0, 150); roofL.lineTo(78, 60); roofL.close();
+    }, COLORS.ink, 6);
+    const doorL = gfx(wall, 'DoorL', 0, 0);
+    blob(doorL, '#5A3E1B', () => doorL.roundRect(-22, -150, 44, 70, 8), COLORS.ink, 4);
+    for (let i = 0; i < BATTLE.wallHp; i++) {
+      const seg = node2d(root, `Seg${i}`, 20, 44, BATTLE.wallX + 72, 96 - i * 52);
+      const sg = seg.addComponent(Graphics);
+      blob(sg, COLORS.hpGood, () => sg.roundRect(-10, -22, 20, 44, 5), COLORS.ink, 4);
+      this.wallSegs.push(seg);
+    }
+
+    const castle = node2d(root, 'Castle', 130, 300, BATTLE.castleX, 0);
+    const cg = castle.addComponent(Graphics);
+    blob(cg, '#B89BC9', () => cg.roundRect(-55, -150, 110, 300, 8), COLORS.ink, 6);
+    const roofR = gfx(castle, 'RoofR', 0, 0);
+    blob(roofR, '#8E5FA8', () => {
+      roofR.moveTo(-78, 60); roofR.lineTo(0, 150); roofR.lineTo(78, 60); roofR.close();
+    }, COLORS.ink, 6);
+    const doorR = gfx(castle, 'DoorR', 0, 0);
+    blob(doorR, '#3A2A4A', () => doorR.roundRect(-22, -150, 44, 70, 8), COLORS.ink, 4);
+
+    const bg = node2d(root, 'CastleHpBg', 130, 16, BATTLE.castleX, 178);
+    const bgg = bg.addComponent(Graphics);
+    blob(bgg, '#1B2430', () => bgg.roundRect(-65, -8, 130, 16, 8), COLORS.ink, 4);
+    this.castleFill = node2d(root, 'CastleHpFill', 130, 16, BATTLE.castleX - 65, 178);
+    const cfg = this.castleFill.addComponent(Graphics);
+    blob(cfg, COLORS.hpBad, () => cfg.roundRect(0, -6, 130, 12, 6), COLORS.hpBad, 0);
+  }
+
+  private paintWall(hurt: boolean) {
+    if (!this.wallBody || !this.wallBody.isValid) return;
+    const g = this.wallBody;
+    g.clear();
+    blob(g, hurt ? COLORS.wallHurt : COLORS.stone, () => g.roundRect(-55, -150, 110, 300, 8), COLORS.ink, 6);
+  }
+
+  private tree(x: number, y: number, s: number) {
+    const t = gfx(this.node, 'Trunk', x, y - 26 * s);
+    blob(t, '#8B5A2B', () => t.rect(-6 * s, -18 * s, 12 * s, 36 * s), COLORS.ink, 4);
+    const l = gfx(this.node, 'Leaf', x, y + 16 * s);
+    blob(l, COLORS.grassDark, () => l.circle(0, 0, 30 * s), COLORS.ink, 4);
+  }
+
+  private rock(x: number, y: number, s: number) {
+    const r = gfx(this.node, 'Rock', x, y);
+    blob(r, COLORS.stone, () => r.roundRect(-28 * s, -16 * s, 56 * s, 32 * s, 12 * s), COLORS.ink, 4);
+  }
+
+  // ---------- HUD：左上我方 / 右上敌方 ----------
+  private buildHud() {
+    const bar = node2d(this.node, 'Hud', 750, 120, 0, 602);
+    const g = bar.addComponent(Graphics);
+    blob(g, COLORS.bar, () => g.rect(-375, -60, 750, 120), COLORS.ink, 0);
+
+    // 我方城堡血量（左上）
+    const left = node2d(bar, 'WallHp', 190, 92, -272, 0);
+    const lg = left.addComponent(Graphics);
+    blob(lg, '#1E3A2A', () => lg.roundRect(-95, -46, 190, 92, 16), '#4FD1C5', 3);
+    const lIcon = gfx(left, 'Ic', -64, 0);
+    blob(lIcon, COLORS.stone, () => lIcon.roundRect(-16, -18, 32, 36, 6), COLORS.ink, 3);
+    this.wallLabel = label(left, 'V', `${this.wallHp}`, 16, 0, 38, COLORS.good, true);
+
+    // 敌方城堡血量（右上）
+    const right = node2d(bar, 'CastleHpNum', 190, 92, 272, 0);
+    const rg = right.addComponent(Graphics);
+    blob(rg, '#3A1E28', () => rg.roundRect(-95, -46, 190, 92, 16), '#F08A8A', 3);
+    const rIcon = gfx(right, 'Ic', -64, 0);
+    blob(rIcon, COLORS.enemyStone, () => rIcon.roundRect(-16, -18, 32, 36, 6), COLORS.ink, 3);
+    this.castleLabel = label(right, 'V', `${this.castleHp}`, 16, 0, 38, COLORS.hpBad, true);
+
+    // 中间：金币 + 波次
+    this.waveLabel = label(bar, 'Wave', `第 ${this.level} 关 · 第 1 波`, 0, 22, 22, COLORS.text, true);
+    const coin = gfx(bar, 'GoldIc', -50, -30);
+    blob(coin, COLORS.gold, () => coin.circle(0, 0, 12), COLORS.ink, 3);
+    this.goldLabel = label(bar, 'Gold', `${BATTLE.goldStart}`, 10, -30, 22, COLORS.gold, true);
+
+    // 暂停（右上角外侧）
+    const pause = node2d(this.node, 'Pause', 76, 76, 320, 500);
+    const pg = pause.addComponent(Graphics);
+    blob(pg, COLORS.panelLight, () => pg.roundRect(-36, -36, 72, 72, 16), COLORS.ink, 4);
+    const b1 = gfx(pause, 'P1', -9, 0);
+    blob(b1, COLORS.text, () => b1.rect(-5, -16, 10, 32), COLORS.text, 0);
+    const b2 = gfx(pause, 'P2', 9, 0);
+    blob(b2, COLORS.text, () => b2.rect(-5, -16, 10, 32), COLORS.text, 0);
+    pause.on(Node.EventType.TOUCH_END, () => this.togglePause(), this);
+  }
+
+  // ---------- 底部 ----------
+  private buildBottom() {
+    const bar = node2d(this.node, 'Bottom', 750, 250, 0, -545);
+    const bg = bar.addComponent(Graphics);
+    blob(bg, COLORS.panel, () => bg.rect(-375, -125, 750, 250), COLORS.ink, 0);
+
+    const xs = [-252, -68, 116];
+    for (let i = 0; i < KIND_ORDER.length; i++) {
+      const kind = KIND_ORDER[i];
+      const card = this.buildCard(bar, kind, xs[i], 12);
+      card.on(Node.EventType.TOUCH_END, () => this.trySummon(kind), this);
+    }
+
+    // 看广告：临时强化在场士兵
+    const up = node2d(bar, 'AdUpgrade', 130, 150, 288, 12);
+    const ug = up.addComponent(Graphics);
+    blob(ug, '#2E2438', () => ug.roundRect(-65, -75, 130, 150, 16), '#A66CF2', 5);
+    this.adUpLabel = label(up, 'T', '广告', 0, 30, 22, '#D9B8FF', true);
+    label(up, 'S', '强化', 0, 4, 20, '#D9B8FF', true);
+    label(up, 'C', `Lv${this.adUpLv}/${BATTLE.adUpgradeMax}`, 0, -32, 14, '#9C86B8');
+    up.on(Node.EventType.TOUCH_END, () => this.watchAdUpgrade(), this);
+
+    this.tipLabel = label(this.node, 'Tip', '打掉敌方城堡即可通关', 0, 232, 24, COLORS.text, true);
+  }
+
+  private buildCard(parent: Node, kind: Kind, x: number, y: number): Node {
+    const def = UNITS[kind];
+    const owned = Save.owned[kind] === true;
+    const lv = Save.levelOf(kind);
+    const card = node2d(parent, `Card_${kind}`, 176, 160, x, y);
+    const g = card.addComponent(Graphics);
+    const accent = owned ? def.color : '#5A6675';
+    blob(g, owned ? '#243244' : '#1A212E', () => g.roundRect(-88, -80, 176, 160, 16), accent, 5);
+
+    const av = node2d(card, 'Av', 56, 56, -52, 44);
+    const ag = av.addComponent(Graphics);
+    blob(ag, accent, () => ag.circle(0, 0, 26), COLORS.ink, 4);
+
+    label(card, 'N', def.name, 26, 58, 17, owned ? COLORS.text : '#8A97A8', true);
+    label(card, 'W', owned ? def.weapon : '未解锁', 26, 34, 12, COLORS.textDim);
+    label(card, 'S', `攻 ${def.atk} 血 ${def.hp}`, 0, -6, 13, COLORS.text);
+    if (owned) {
+      label(card, 'L', `Lv${lv}`, -60, -52, 14, COLORS.gold, true);
+      label(card, 'C', `${def.cost}`, 40, -52, 15, COLORS.soul, true);
+    } else {
+      label(card, 'C', '图鉴解锁', 0, -52, 13, '#E05B5B', true);
+    }
+    return card;
+  }
+
+  // ---------- 操作 ----------
+  private trySummon(kind: Kind) {
+    if (this.state !== 'playing') return;
+    if (!Save.owned[kind]) { toast(this, this.node, '先去图鉴解锁该兵种', 230); return; }
+    const def = UNITS[kind];
+    if (this.gold < def.cost) { toast(this, this.node, `金币不足（需要 ${def.cost}）`, 230); return; }
+    this.gold -= def.cost;
+    this.spawnUnit(kind, 'player', BATTLE.wallX + 74);
+  }
+
+  /** 看广告：在场我方士兵强化 1 层；满层则回满血 */
+  private watchAdUpgrade() {
+    if (this.state !== 'playing') return;
+    showAd(this, this.node, AD_SLOTS.adUpgrade.title, () => {
+      if (this.state !== 'playing') return;
+      const mine = this.units.filter(u => u.side === 'player' && !u.dead);
+      if (this.adUpLv >= BATTLE.adUpgradeMax) {
+        for (const u of mine) { u.hp = u.maxHp; this.refreshHpBar(u); }
+        toast(this, this.node, '强化已满：全军回满血', 230);
+        return;
+      }
+      this.adUpLv++;
+      const mul = 1 + BATTLE.adUpgradeBonus;
+      for (const u of mine) {
+        u.maxHp = Math.round(u.maxHp * mul);
+        u.hp = u.maxHp;
+        u.atk = Math.max(1, Math.round(u.atk * mul));
+        this.refreshHpBar(u);
+      }
+      toast(this, this.node, `在场士兵强化 Lv${this.adUpLv}`, 230);
+      const c = this.node.getChildByName('Bottom');
+      const up = c?.getChildByName('AdUpgrade');
+      const t = up?.getChildByName('C');
+      if (t && t.isValid) {
+        const l = t.getComponent(Label);
+        if (l) l.string = `Lv${this.adUpLv}/${BATTLE.adUpgradeMax}`;
+      }
+    });
+  }
+
+  // ---------- 单位 ----------
+  private spawnUnit(kind: Kind, side: Side, x: number) {
+    const def = UNITS[kind];
+    const jitter = (Math.random() * 2 - 1) * 58;
+    const n = node2d(this.node, `${side}_${kind}`, def.size, def.size, x, jitter);
+    this.paintUnit(n, kind, side, def.size);
+
+    const barY = def.size / 2 + 12;
+    const hpBg = gfx(n, 'HpBg', 0, barY);
+    blob(hpBg, '#1B2430', () => hpBg.roundRect(-def.size / 2, -4, def.size, 8, 4), COLORS.ink, 3);
+    const hpFill = gfx(n, 'HpFill', -def.size / 2, barY);
+    const hc = side === 'player' ? COLORS.hpGood : COLORS.hpBad;
+    blob(hpFill, hc, () => hpFill.roundRect(0, -3, def.size, 6, 3), hc, 0);
+
+    const cfg = levelConfig(this.level);
+    const metaMul = 1 + UNIT_UPGRADE.bonus * (Save.levelOf(kind) - 1);
+    const hpMul = side === 'enemy' ? cfg.enemyHpMul : metaMul;
+    const atkMul = side === 'enemy' ? cfg.enemyAtkMul : metaMul;
+    const hp = Math.round(def.hp * hpMul);
+    const atk = Math.max(1, Math.round(def.atk * atkMul));
+
+    const u: Unit = {
+      node: n, hpFill: hpFill.node, kind, side,
+      speed: side === 'enemy' ? def.speed * BATTLE.enemySpeedFactor : def.speed * (1 + Save.petSpeed()),
+      hp, maxHp: hp, atk, size: def.size, cd: 0, dead: false,
+    };
+    this.refreshHpBar(u);
+    this.units.push(u);
+  }
+
+  /** 极简造型：圆头 + 圆身子 + 武器 */
+  private paintUnit(parent: Node, kind: Kind, side: Side, size: number) {
+    const H = size;
+    const ink = side === 'player' ? '#2F4030' : '#6B3FA0';
+
+    const g = gfx(parent, 'Body');
+    g.fillColor = hex(ink);
+    // 圆身子
+    g.circle(0, -H * 0.12, H * 0.24);
+    g.fill();
+    // 圆头
+    g.circle(0, H * 0.26, H * 0.15);
+    g.fill();
+
+    // 武器
+    if (kind === 'stick') {
+      const w = gfx(parent, 'Club');
+      w.strokeColor = hex('#8A5A2B');
+      w.lineWidth = Math.max(4, H * 0.12);
+      w.moveTo(H * 0.22, -H * 0.06);
+      w.lineTo(H * 0.46, H * 0.3);
+      w.stroke();
+      w.fillColor = hex('#8A5A2B');
+      w.circle(H * 0.48, H * 0.34, H * 0.09);
+      w.fill();
+    } else if (kind === 'stone') {
+      const w = gfx(parent, 'Axe');
+      w.strokeColor = hex('#8A5A2B');
+      w.lineWidth = Math.max(4, H * 0.1);
+      w.moveTo(H * 0.22, -H * 0.06);
+      w.lineTo(H * 0.44, H * 0.26);
+      w.stroke();
+      w.fillColor = hex('#9AA5B1');
+      w.moveTo(H * 0.38, H * 0.2);
+      w.lineTo(H * 0.62, H * 0.34);
+      w.lineTo(H * 0.4, H * 0.42);
+      w.close();
+      w.fill();
+    }
+  }
+
+  private refreshHpBar(u: Unit) {
+    if (!u.hpFill || !u.hpFill.isValid) return;
+    u.hpFill.setScale(Math.max(0, Math.min(1, u.hp / Math.max(1, u.maxHp))), 1, 1);
+  }
+
+  private removeUnit(u: Unit) {
+    if (u.dead) return;
+    u.dead = true;
+    if (u.node && u.node.isValid) u.node.destroy();
+  }
+
+  // ---------- 暂停 / 退出 ----------
+  private togglePause() {
+    if (this.state !== 'playing') return;
+    this.state = 'paused';
+    confirmDialog(this, this.node, '已暂停', `第 ${this.level} 关 · 第 ${this.waveIndex} 波`, [
+      { text: '继续战斗', fill: '#2E7D5B', stroke: COLORS.ink, cb: () => { this.state = 'playing'; } },
+      { text: '重新开始', fill: '#B8862B', stroke: COLORS.ink, cb: () => this.startLevel(this.level) },
+      { text: '退出关卡', fill: '#8C4A4A', stroke: COLORS.ink, cb: () => this.exitBattle() },
+    ]);
+  }
+
+  private exitBattle() {
+    this.unscheduleAllCallbacks();
+    this.state = 'idle';
+    const cb = this.onExit; this.onExit = null; this.onFinish = null;
+    if (cb) cb();
+  }
+
+  // ---------- 波次 ----------
+  private startWave() {
+    const def = levelDef(this.level);
+    const w = def.waves[Math.min(this.waveIndex - 1, def.waves.length - 1)];
+    let d = 0;
+    for (let i = 0; i < w.count; i++) {
+      this.queue.push({ kind: w.kinds[i % w.kinds.length], delay: d });
+      d += w.gap;
+    }
+    this.tip(`${def.name} · 第 ${this.waveIndex} 波`, COLORS.warn);
+  }
+
+  private updateWaves(dt: number) {
+    if (this.queue.length > 0) {
+      this.queue[0].delay -= dt;
+      if (this.queue[0].delay <= 0) {
+        const q = this.queue.shift();
+        if (q) this.spawnUnit(q.kind, 'enemy', BATTLE.castleX - 60);
+      }
+      return;
+    }
+    if (!this.units.some(u => u.side === 'enemy' && !u.dead)) {
+      this.waveTimer += dt;
+      if (this.waveTimer >= BATTLE.waveGap) {
+        this.waveTimer = 0;
+        this.waveIndex++;
+        this.startWave();
+      }
+    }
+  }
+
+  private findTarget(u: Unit): Unit | null {
+    let best: Unit | null = null;
+    let bestD = Number.MAX_VALUE;
+    for (const o of this.units) {
+      if (o.dead || o.side === u.side) continue;
+      const d = Math.abs(o.node.position.x - u.node.position.x);
+      const reach = (u.size + o.size) / 2 + BATTLE.attackRange;
+      if (d <= reach && d < bestD) { bestD = d; best = o; }
+    }
+    return best;
+  }
+
+  // ---------- 主循环 ----------
+  update(dt: number) {
+    if (this.state !== 'playing') return;
+    const step = Math.min(dt, 0.05);
+
+    this.gold = Math.min(99999, this.gold + BATTLE.goldPerSec * step);
+    this.updateWaves(step);
+
+    for (const u of this.units) {
+      if (u.dead || !u.node || !u.node.isValid) continue;
+      const enemy = this.findTarget(u);
+      if (enemy) {
+        u.cd -= step;
+        if (u.cd <= 0) { u.cd = 0.9; this.hit(u, enemy); }
+        continue;
+      }
+      const p = u.node.position;
+      if (u.side === 'player' && p.x >= BATTLE.castleX - 62) {
+        u.cd -= step;
+        if (u.cd <= 0) { u.cd = 0.9; this.hitCastle(u); }
+        continue;
+      }
+      const nx = Math.max(BATTLE.wallX + 60,
+        Math.min(BATTLE.castleX - 62, p.x + (u.side === 'player' ? 1 : -1) * u.speed * step));
+      u.node.setPosition(nx, p.y, 0);
+    }
+
+    for (const u of this.units) {
+      if (u.dead || u.side !== 'enemy' || !u.node || !u.node.isValid) continue;
+      if (u.node.position.x <= BATTLE.wallX + 60) {
+        this.removeUnit(u);
+        this.damageWall(1);
+        if (this.state !== 'playing') return;
+      }
+    }
+
+    this.units = this.units.filter(u => !u.dead);
+    this.refreshUi();
+  }
+
+  private hit(from: Unit, target: Unit) {
+    target.hp -= from.atk;
+    this.refreshHpBar(target);
+    punch(this, target.node);
+    floatText(this, this.node, `-${from.atk}`, target.node.position.x, target.node.position.y + 28,
+      from.side === 'player' ? '#FFFFFF' : '#FFB4B4', 18);
+    if (target.hp <= 0) {
+      this.removeUnit(target);
+      if (from.side === 'player') {
+        this.gold = Math.min(99999, this.gold + BATTLE.goldPerKill);
+        Save.addDailyKill(1);
+        floatText(this, this.node, `+${BATTLE.goldPerKill}`, target.node.position.x, 60, COLORS.gold, 16);
+      }
+    }
+  }
+
+  private hitCastle(u: Unit) {
+    if (this.castleHp <= 0) return;
+    this.castleHp = Math.max(0, this.castleHp - u.atk);
+    this.refreshCastle();
+    punch(this, this.node.getChildByName('Castle')!);
+    if (this.castleHp <= 0) this.win();
+  }
+
+  private damageWall(n: number) {
+    if (this.state !== 'playing') return;
+    this.wallHp = Math.max(0, this.wallHp - n);
+    this.refreshWall();
+    this.tip('城堡受损！', COLORS.bad);
+    if (this.wallHp <= 0) this.onWallBroken();
+  }
+
+  // ---------- 结算 ----------
+  private win() {
+    if (this.state === 'win' || this.state === 'lose') return;
+    this.state = 'win';
+    this.diamondEarned = levelDef(this.level).reward
+      + Math.floor(this.gold / CONVERT.goldPerDiamond);
+    this.showResult(true);
+  }
+
+  private onWallBroken() {
+    if (this.reviveUsed) { this.lose(); return; }
+    this.state = 'revive';
+    const doRevive = () => {
+      this.reviveUsed = true;
+      this.wallHp = BATTLE.wallHp;
+      this.refreshWall();
+      this.state = 'playing';
+    };
+    confirmDialog(this, this.node, '城堡被攻破！', `看广告免费修复，或花 ${REVIVE.diamondCost} 钻石立即修复`, [
+      { text: '看广告修复（免费）', fill: '#2E7D5B', stroke: COLORS.ink, cb: () => {
+        showAd(this, this.node, AD_SLOTS.revive.title, doRevive);
+      } },
+      { text: `花 ${REVIVE.diamondCost} 钻石修复`, fill: '#2B6E9E', stroke: COLORS.ink, cb: () => {
+        if (Save.spendDiamond(REVIVE.diamondCost)) doRevive();
+        else { toast(this, this.node, '钻石不足', 230); this.state = 'revive'; }
+      } },
+      { text: '放弃本局', fill: '#8C4A4A', stroke: COLORS.ink, cb: () => this.lose() },
+    ]);
+  }
+
+  private lose() {
+    if (this.state === 'lose') return;
+    this.state = 'lose';
+    this.diamondEarned = 0;
+    this.showResult(false);
+  }
+
+  private showResult(win: boolean) {
+    const mask = node2d(this.node, 'Result', 750, 1334, 0, 0);
+    const mg = mask.addComponent(Graphics);
+    blob(mg, '#05080D', () => mg.rect(-375, -667, 750, 1334), COLORS.ink, 0);
+    mask.addComponent(UIOpacity).opacity = 230;
+
+    const panel = node2d(mask, 'Panel', 600, 540, 0, 20);
+    const pg = panel.addComponent(Graphics);
+    blob(pg, COLORS.panel, () => pg.roundRect(-300, -270, 600, 540, 26), COLORS.ink, 6);
+
+    const stars = this.wallHp >= BATTLE.wallHp ? 3 : (this.wallHp >= 3 ? 2 : 1);
+    label(panel, 'T', win ? '通关成功！' : '闯关失败', 0, 208, 40, win ? COLORS.good : COLORS.bad, true);
+    label(panel, 'S', `第 ${this.level} 关`, 0, 166, 21, COLORS.textDim);
+
+    if (win) {
+      for (let i = 0; i < 3; i++) {
+        const s = node2d(panel, `Star${i}`, 64, 64, -80 + i * 80, 110);
+        const sg = s.addComponent(Graphics);
+        blob(sg, i < stars ? COLORS.soul : '#4B5563', () => {
+          sg.moveTo(0, 24); sg.lineTo(7, 6); sg.lineTo(26, 4); sg.lineTo(11, -6);
+          sg.lineTo(16, -24); sg.lineTo(0, -14); sg.lineTo(-16, -24); sg.lineTo(-11, -6);
+          sg.lineTo(-26, 4); sg.lineTo(-7, 6); sg.close();
+        }, COLORS.ink, 3);
+      }
+      label(panel, 'R', `钻石 +${this.diamondEarned}`, 0, 30, 26, COLORS.diamond, true);
+      button(panel, 'Triple', 0, -50, 460, 76, '看广告 · 奖励 ×3', '#8A5C1B', COLORS.ink, 22,
+        () => this.watchTriple(mask), this);
+      button(panel, 'Back', 0, -146, 460, 76, '回到地图', '#2E7D5B', COLORS.ink, 22,
+        () => this.finish(true, stars), this);
+    } else {
+      label(panel, 'R', '再试一次吧', 0, 30, 22, COLORS.textDim);
+      button(panel, 'Retry', 0, -50, 460, 76, '重新挑战', '#B8862B', COLORS.ink, 22,
+        () => { mask.destroy(); this.startLevel(this.level); }, this);
+      button(panel, 'Back', 0, -146, 460, 76, '回到地图', '#2E7D5B', COLORS.ink, 22,
+        () => this.finish(false, 0), this);
+    }
+  }
+
+  private watchTriple(mask: Node) {
+    showAd(this, mask, AD_SLOTS.triple.title, () => {
+      this.diamondEarned *= REWARD.adTriple;
+      if (mask.isValid) mask.destroy();
+      this.showResult(true);
+      toast(this, this.node, '钻石奖励 ×3！', 300);
+    });
+  }
+
+  private finish(win: boolean, stars: number) {
+    this.unscheduleAllCallbacks();
+    this.state = 'idle';
+    const cb = this.onFinish;
+    this.onFinish = null; this.onExit = null;
+    if (cb) cb(this.level, win, stars, this.diamondEarned);
+  }
+
+  /** 结算带出的金币（受每关上限限制） */
+  takeGold(): number {
+    return Math.min(Math.max(0, Math.floor(this.gold)), CARRY_OUT.perLevelCap);
+  }
+
+  // ---------- UI 刷新 ----------
+  private tip(t: string, color: string) {
+    if (this.tipLabel && this.tipLabel.isValid) {
+      this.tipLabel.string = t;
+      this.tipLabel.color = hex(color);
+    }
+  }
+
+  private refreshWall() {
+    this.paintWall(this.wallHp <= 2);
+    for (let i = 0; i < this.wallSegs.length; i++) {
+      const s = this.wallSegs[i];
+      if (s && s.isValid) s.active = i < this.wallHp;
+    }
+    if (this.wallLabel && this.wallLabel.isValid) this.wallLabel.string = `${this.wallHp}`;
+  }
+
+  private refreshCastle() {
+    if (this.castleFill && this.castleFill.isValid) {
+      this.castleFill.setScale(Math.max(0, this.castleHp / Math.max(1, this.castleMax)), 1, 1);
+    }
+    if (this.castleLabel && this.castleLabel.isValid) this.castleLabel.string = `${this.castleHp}`;
+  }
+
+  private refreshUi() {
+    if (this.goldLabel && this.goldLabel.isValid) this.goldLabel.string = `${Math.floor(this.gold)}`;
+    if (this.waveLabel && this.waveLabel.isValid) {
+      this.waveLabel.string = `第 ${this.level} 关 · 第 ${this.waveIndex} 波`;
+    }
+  }
+}
