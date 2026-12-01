@@ -25,6 +25,7 @@ export const Save = {
   /** 每日任务：击败数 + 是否已领 */
   dailyKills: 0,
   dailyDate: '',
+  chestDate: '',
   dailyClaimed: false,
   /** 抽奖 */
   gachaDate: '',
@@ -73,6 +74,7 @@ export const Save = {
         }
         this.signDate = typeof p.signDate === 'string' ? p.signDate : '';
         this.dailyDate = typeof p.dailyDate === 'string' ? p.dailyDate : '';
+        this.chestDate = typeof p.chestDate === 'string' ? p.chestDate : '';
         this.dailyKills = this.num(p.dailyKills);
         this.dailyClaimed = p.dailyClaimed === true;
         this.gachaDate = typeof p.gachaDate === 'string' ? p.gachaDate : '';
@@ -109,7 +111,7 @@ export const Save = {
       sys.localStorage.setItem(KEY, JSON.stringify({
         gold: this.gold, diamond: this.diamond, unlocked: this.unlocked,
         stars: this.stars, owned: this.owned, unitLevel: this.unitLevel,
-        signDate: this.signDate, dailyDate: this.dailyDate,
+        signDate: this.signDate, dailyDate: this.dailyDate, chestDate: this.chestDate,
         dailyKills: this.dailyKills, dailyClaimed: this.dailyClaimed,
         gachaDate: this.gachaDate, gachaToday: this.gachaToday,
         companions: this.companions, items: this.items,
@@ -167,6 +169,19 @@ export const Save = {
     this.dailyKills += n;
     this.persist();
   },
+  chestReady(): boolean {
+    return this.chestDate !== today();
+  },
+
+  /** 领每日宝箱：成功返回获得的钻石数 */
+  claimChest(): number {
+    if (!this.chestReady()) return 0;
+    this.chestDate = today();
+    this.diamond += 10;
+    this.persist();
+    return 10;
+  },
+
   canClaimDaily(): boolean {
     return !this.dailyClaimed && this.dailyKills >= 10;
   },

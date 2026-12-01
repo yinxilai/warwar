@@ -210,7 +210,7 @@ export class WarwarMap extends Component {
   /** 左上角：每日宝箱 */
   private buildChest() {
     label(this.node, 'ChestTip', '每日宝箱', -250, 136, 22, '#FFFFFF', true);
-    label(this.node, 'ChestNum', '0/1', -250, 108, 18, '#E9CFA4', true);
+    label(this.node, 'ChestNum', '', -250, 108, 18, '#E9CFA4', true);
     const box = node2d(this.node, 'Chest', 120, 100, -250, 50);
     const g = box.addComponent(Graphics);
     blob(g, '#B8862B', () => g.roundRect(-46, -34, 92, 70, 10), COLORS.ink, 4);
@@ -218,7 +218,18 @@ export class WarwarMap extends Component {
     blob(g, '#F5C542', () => g.circle(0, -18, 11), COLORS.ink, 3);
     box.on(Node.EventType.TOUCH_END, () => {
       if (!debounceTap('daily_chest')) return;
-      toast(this, this.node, Save.dailyClaimed ? '今天已领取' : '打一场战斗后可领取', 330);
+      const got = Save.claimChest();
+      if (got > 0) {
+        toast(this, this.node, '每日宝箱 +' + got + ' 钻石', 330);
+        this.rebuild();
+        return;
+      }
+      showAd(this, this.node, '看广告领 20 钻石', () => {
+        Save.addDiamond(20);
+        Save.persist();
+        toast(this, this.node, '+20 钻石', 330);
+        this.rebuild();
+      });
     }, this);
   }
 
