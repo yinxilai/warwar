@@ -1,4 +1,4 @@
-import { _decorator, Component, Node, Graphics, UIOpacity } from 'cc';
+import { _decorator, Component, Node, Graphics, UIOpacity, resources, SpriteFrame, Sprite, UITransform } from 'cc';
 import { COLORS, node2d, gfx, blob, label, button, toast, showAd, hex, debounceTap, closeExisting } from './warwarKit';
 import { Save } from './warwarSave';
 import {
@@ -17,11 +17,17 @@ export class WarwarMap extends Component {
   private view: View = 'home';
   private currentLevel = 1;
   private ladderPage = 0;
+  private art: Record<string, SpriteFrame> = {};
   private floatReady = true;
   private battleNode: Node | null = null;
   private battle: WarwarBattle | null = null;
 
   onLoad() {
+    for (const k of ['houseSmall1', 'castleSmall', 'grass1']) {
+      resources.load('terrain/' + k + '/spriteFrame', SpriteFrame, (err, sf) => {
+        if (!err && sf) this.art[k] = sf;
+      });
+    }
     Save.load();
     this.currentLevel = Save.unlocked;
     this.rebuild();
@@ -65,23 +71,17 @@ export class WarwarMap extends Component {
     const flag = gfx(tower, 'Flag');
     blob(flag, '#E06B5B', () => flag.rect(3, 148, 42, 22), COLORS.ink, 4);
 
-    // 土地深浅斑块（固定位置，避免每次重绘抖动）
-    const patches: number[][] = [
-      [-280, 160, 90, 26], [-60, 60, 70, 20], [170, 210, 110, 30], [290, -60, 80, 22],
-      [-320, -260, 100, 28], [-40, -380, 120, 32], [200, -460, 90, 24], [60, 320, 80, 20],
-      [-180, -560, 110, 26], [300, 380, 70, 18],
-    ];
-    const pat = gfx(this.node, 'SoilPatches');
-    for (const q of patches) {
-      pat.fillColor = hex('#C9A468');
-      pat.ellipse(q[0], q[1], q[2], q[3]);
-      pat.fill();
+    if (this.art['houseSmall1']) {
+      const hn = node2d(this.node, 'HouseArt', 170, 120, -290, -52);
+      const hs = hn.addComponent(Sprite);
+      hs.sizeMode = Sprite.SizeMode.CUSTOM;
+      hs.spriteFrame = this.art['houseSmall1'];
     }
-    const pat2 = gfx(this.node, 'SoilLight');
-    for (const q of [[-150, 240, 60, 16], [220, 120, 50, 14], [30, -120, 70, 18], [-260, -40, 54, 15]]) {
-      pat2.fillColor = hex('#E4C68C');
-      pat2.ellipse(q[0], q[1], q[2], q[3]);
-      pat2.fill();
+    if (this.art['castleSmall']) {
+      const cn = node2d(this.node, 'CastleArt', 200, 158, 292, -34);
+      const cs = cn.addComponent(Sprite);
+      cs.sizeMode = Sprite.SizeMode.CUSTOM;
+      cs.spriteFrame = this.art['castleSmall'];
     }
     this.buildClouds();
     const k1 = this.drawKid(-250, -120, '#C98C4A', 'stick', 1);
@@ -90,8 +90,6 @@ export class WarwarMap extends Component {
     this.floatKid(k2, -140, 1.6);
     const cat = this.drawCat(-206, -172, 0.8);
     this.floatKid(cat, -172, 3.1);
-    const tufts: number[][] = [[-300, 120, 1.8], [-80, 90, 1.4], [90, 160, 2.0], [240, 60, 1.3], [-250, -330, 1.7], [60, -300, 1.5], [280, -250, 1.9], [-40, -520, 1.4], [210, -540, 1.7], [-320, -40, 1.5]];
-    for (const t of tufts) this.tuft(t[0], t[1], t[2]);
     this.tree(-120, 300, 0.8);
     this.tree(150, 340, 0.65);
 
