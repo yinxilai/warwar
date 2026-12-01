@@ -67,28 +67,28 @@ export class WarwarMap extends Component {
   private buildHome() {
     // 天空
     const sky = gfx(this.node, 'Sky');
-    blob(sky, '#BFE9F7', () => sky.rect(-375, 40, 750, 630), '#BFE9F7', 0);
+    blob(sky, '#BFE9F7', () => sky.rect(-375, -90, 750, 760), '#BFE9F7', 0);
     // 远山
     this.put('hills', 0, 100, 900, 330, 1.15);
-    // 草地（深绿）
-    const grass = gfx(this.node, 'Grass');
-    blob(grass, '#3F8F3A', () => grass.rect(-375, -667, 750, 600), '#357A31', 0);
-    // 中间的土路（连接两座城堡）
-    const road = gfx(this.node, 'Road');
-    blob(road, '#C9A063', () => road.rect(-375, -440, 750, 160), '#AD7F45', 0);
-    const edge = gfx(this.node, 'RoadEdge');
-    blob(edge, '#AD7F45', () => {
-      edge.rect(-375, -286, 750, 8);
-      edge.rect(-375, -444, 750, 8);
-    }, '#8E6634', 0);
-    // 太阳
-    this.put('sun', 250, 418, 120, 120);
     // 云
     this.buildClouds();
+
+    // 草地（深绿）：从山脚开始
+    const grass = gfx(this.node, 'Grass');
+    blob(grass, '#3F8F3A', () => grass.rect(-375, -667, 750, 577), '#357A31', 0);
+    // 中间的土路（连接两座城堡）
+    const road = gfx(this.node, 'Road');
+    blob(road, '#C9A063', () => road.rect(-375, -458, 750, 160), '#AD7F45', 0);
+    const edge = gfx(this.node, 'RoadEdge');
+    blob(edge, '#AD7F45', () => {
+      edge.rect(-375, -304, 750, 8);
+      edge.rect(-375, -462, 750, 8);
+    }, '#8E6634', 0);
+
     // 建筑
-    const p1 = this.put('castleWall', -258, -352, 210, 210, 1);
+    const p1 = this.put('houseSmall1', -262, -356, 190, 127, 1);
     if (p1) p1.setScale(-1, 1, 1);
-    this.put('castleWall', 268, -352, 210, 210, 1);
+    this.put('houseSmall1', 262, -356, 190, 127, 1);
     // 植被
     this.put('treePine', -330, -200, 130, 300, 0.8);
     this.put('tileStone', -60, -230, 90, 120, 0.8);
@@ -98,40 +98,13 @@ export class WarwarMap extends Component {
     this.put('bush2', 40, -620, 130, 65, 0.9);
     this.put('bushOrange1', 330, -160, 120, 60, 0.9);
     // 小人 + 猫
-    const k1 = this.drawKid(-140, -392, '#C98C4A', 'stick', 1.05);
+    const k1 = this.drawKid(-130, -392, '#C98C4A', 'stick', 0.72);
     this.floatKid(k1, -392, 0);
-    const k2 = this.drawKid(-62, -410, '#7FB069', 'none', 0.9);
-    this.floatKid(k2, -410, 1.6);
-    const cat = this.drawCat(-100, -438, 0.78);
-    this.floatKid(cat, -438, 3.1);
+    const k2 = this.drawKid(-70, -404, '#7FB069', 'none', 0.64);
+    this.floatKid(k2, -404, 1.6);
+    const cat = this.drawCat(-100, -424, 0.55);
+    this.floatKid(cat, -424, 3.1);
 
-    // 关卡切换
-    const left = node2d(this.node, 'Left', 70, 80, -240, -400);
-    const lg = left.addComponent(Graphics);
-    blob(lg, '#8FD6F5', () => { lg.moveTo(16, 28); lg.lineTo(-16, 0); lg.lineTo(16, -28); lg.close(); }, '#4FA8D8', 5);
-    left.addComponent(UIOpacity).opacity = 64;
-    left.on(Node.EventType.TOUCH_END, () => this.changeLevel(-1), this);
-
-    const right = node2d(this.node, 'Right', 70, 80, 240, -400);
-    const rg = right.addComponent(Graphics);
-    blob(rg, '#8FD6F5', () => { rg.moveTo(-16, 28); rg.lineTo(16, 0); rg.lineTo(-16, -28); rg.close(); }, '#4FA8D8', 5);
-    right.addComponent(UIOpacity).opacity = 64;
-    right.on(Node.EventType.TOUCH_END, () => this.changeLevel(1), this);
-
-    const btn = node2d(this.node, 'BattleBtn', 300, 84, 0, -400);
-    const bg2 = btn.addComponent(Graphics);
-    blob(bg2, '#8FD6F5', () => bg2.roundRect(-150, -42, 300, 84, 18), '#4FA8D8', 6);
-    btn.addComponent(UIOpacity).opacity = 51;
-    label(btn, 'T', 'Battle', 0, 0, 32, COLORS.text, true);
-    btn.on(Node.EventType.TOUCH_END, () => this.play(this.currentLevel), this);
-
-    const pulse = () => {
-      if (!btn.isValid) return;
-      const s = 1 + Math.sin(Date.now() / 380) * 0.03;
-      btn.setScale(s, s, 1);
-      this.scheduleOnce(pulse, 0.05);
-    };
-    pulse();
   }
 
   private buildLadder() {
