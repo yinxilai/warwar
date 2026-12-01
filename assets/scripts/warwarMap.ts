@@ -72,7 +72,7 @@ export class WarwarMap extends Component {
     blob(gnd, '#23BF76', () => gnd.rect(-375, -502, 750, 419), '#23BF76', 0);
 
     // 道路：沿曲线生成宽度变化的多边形，边缘自然起伏
-    const RP0 = { x: -262, y: -230 }, RP1 = { x: -90, y: -230 }, RP2 = { x: 70, y: 0 }, RP3 = { x: 262, y: 0 };
+    const RP0 = { x: -430, y: -230 }, RP1 = { x: -130, y: -230 }, RP2 = { x: 60, y: 0 }, RP3 = { x: 430, y: 0 };
     const rAt = (t: number) => {
       const u = 1 - t;
       return {
