@@ -171,6 +171,8 @@ export class WarwarMap extends Component {
     // 建筑
     this.drawCastle(-320, -232, '#E05B5B');
     this.drawCastle(320, 0, '#6B3FA0');
+    this.buildBattleGroup();
+    this.buildChest();
     // 小人 + 猫
     const k1 = this.drawKid(-286, -238, '#C98C4A', 'stick', 0.5);
     this.floatKid(k1, -238, 0);
@@ -179,6 +181,45 @@ export class WarwarMap extends Component {
     const cat = this.drawCat(-268, -254, 0.38);
     this.floatKid(cat, -254, 3.1);
 
+  }
+
+  /** 右下角：关卡切换 + 战斗按钮 */
+  private buildBattleGroup() {
+    const total = LEVELS.length;
+    const lvl = Math.min(this.currentLevel, total);
+
+    const btn = node2d(this.node, 'BattleBtn', 240, 80, 200, -462);
+    const bg = btn.addComponent(Graphics);
+    blob(bg, '#FFC94A', () => bg.roundRect(-120, -40, 240, 80, 18), '#B07E1E', 5);
+    label(btn, 'T', '战斗', 0, 0, 30, '#5A3E10', true);
+    btn.on(Node.EventType.TOUCH_END, () => this.play(this.currentLevel), this);
+
+    const lv = label(this.node, 'LevelText', '第 ' + lvl + ' 关', 200, -380, 24, '#FFFFFF', true);
+    const left = node2d(this.node, 'LvLeft', 70, 70, 108, -380);
+    const lg = left.addComponent(Graphics);
+    blob(lg, '#FFFFFF', () => { lg.moveTo(12, 20); lg.lineTo(-12, 0); lg.lineTo(12, -20); lg.close(); }, '#4FA8D8', 4);
+    lg.node.addComponent(UIOpacity).opacity = 220;
+    left.on(Node.EventType.TOUCH_END, () => { this.changeLevel(-1); lv.string = '第 ' + Math.min(this.currentLevel, total) + ' 关'; }, this);
+    const right = node2d(this.node, 'LvRight', 70, 70, 292, -380);
+    const rg = right.addComponent(Graphics);
+    blob(rg, '#FFFFFF', () => { rg.moveTo(-12, 20); rg.lineTo(12, 0); rg.lineTo(-12, -20); rg.close(); }, '#4FA8D8', 4);
+    rg.node.addComponent(UIOpacity).opacity = 220;
+    right.on(Node.EventType.TOUCH_END, () => { this.changeLevel(1); lv.string = '第 ' + Math.min(this.currentLevel, total) + ' 关'; }, this);
+  }
+
+  /** 左上角：每日宝箱 */
+  private buildChest() {
+    label(this.node, 'ChestTip', '每日宝箱', -250, 236, 22, '#FFFFFF', true);
+    label(this.node, 'ChestNum', '0/1', -250, 208, 18, '#E9CFA4', true);
+    const box = node2d(this.node, 'Chest', 120, 100, -250, 150);
+    const g = box.addComponent(Graphics);
+    blob(g, '#B8862B', () => g.roundRect(-46, -34, 92, 70, 10), COLORS.ink, 4);
+    blob(g, '#F5C542', () => g.rect(-46, -2, 92, 12), COLORS.ink, 3);
+    blob(g, '#F5C542', () => g.circle(0, -18, 11), COLORS.ink, 3);
+    box.on(Node.EventType.TOUCH_END, () => {
+      if (!debounceTap('daily_chest')) return;
+      toast(this, this.node, Save.dailyClaimed ? '今天已领取' : '打一场战斗后可领取', 330);
+    }, this);
   }
 
   private buildLadder() {
@@ -267,7 +308,7 @@ export class WarwarMap extends Component {
     label(bar, 'GoldV', String(Save.gold), -240, -34, 30, '#FFFFFF', true);
     this.topIcon(bar, 'tile_gem', 236, -34, 44, '#5BC8E8', '#7FD4FF');
     label(bar, 'GemV', String(Save.diamond), 288, -34, 30, '#FFFFFF', true);
-    label(bar, 'Level', '第 ' + this.currentLevel + ' 关', 0, -30, 30, '#FFFFFF', true);
+
   }
 
   private buildNav() {
@@ -285,7 +326,6 @@ export class WarwarMap extends Component {
       const cg = cell.addComponent(Graphics);
       const active = (it.key === 'home' && this.view === 'home') || (it.key === 'ladder' && this.view === 'ladder');
       if (it.key === 'lucky') {
-        blob(cg, COLORS.navActive, () => cg.roundRect(-66, -64, 132, 128, 12), COLORS.ink, 3);
         const sw = gfx(cell, 'Sw', 0, 20);
         sw.lineWidth = 7; sw.strokeColor = hex('#E8EEF5');
         sw.moveTo(-18, -16); sw.lineTo(18, 20); sw.stroke();
