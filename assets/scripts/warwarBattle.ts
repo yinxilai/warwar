@@ -482,44 +482,59 @@ export class WarwarBattle extends Component {
     this.units.push(u);
   }
 
-  /** 极简造型：圆头 + 圆身子 + 武器 */
+  /** 可爱小人（与主页一致） */
   private paintUnit(parent: Node, kind: Kind, side: Side, size: number) {
     const H = size;
     const ink = side === 'player' ? '#2F4030' : '#6B3FA0';
+    const skin = '#F7CFA8';
+    const tunic = side === 'player' ? '#C98C4A' : '#9B6BC9';
 
-    const g = gfx(parent, 'Body');
-    g.fillColor = hex(ink);
-    // 圆身子
-    g.circle(0, -H * 0.12, H * 0.24);
-    g.fill();
-    // 圆头
-    g.circle(0, H * 0.26, H * 0.15);
-    g.fill();
+    const sh = gfx(parent, 'Shadow');
+    blob(sh, '#000000', () => sh.ellipse(0, -H * 0.52, H * 0.32, H * 0.08), '#000000', 0);
+    sh.node.addComponent(UIOpacity).opacity = 40;
 
-    // 武器
-    if (kind === 'stick') {
-      const w = gfx(parent, 'Club');
+    const body = gfx(parent, 'Body');
+    blob(body, tunic, () => body.roundRect(-H * 0.22, -H * 0.42, H * 0.44, H * 0.42, H * 0.12), ink, 3);
+
+    const head = gfx(parent, 'Head', 0, H * 0.32);
+    blob(head, skin, () => head.circle(0, 0, H * 0.28), ink, 3);
+
+    const hair = gfx(parent, 'Hair', 0, H * 0.32);
+    blob(hair, '#3A2A1A', () => {
+      hair.circle(-H * 0.1, H * 0.21, H * 0.08);
+      hair.circle(0, H * 0.25, H * 0.09);
+      hair.circle(H * 0.11, H * 0.2, H * 0.07);
+    }, ink, 2);
+
+    const eyes = gfx(parent, 'Eyes', 0, H * 0.34);
+    blob(eyes, '#2B2418', () => { eyes.circle(-H * 0.1, 0, H * 0.05); eyes.circle(H * 0.1, 0, H * 0.05); }, '#2B2418', 0);
+
+    const spark = gfx(parent, 'Spark', 0, H * 0.34);
+    blob(spark, '#FFFFFF', () => { spark.circle(-H * 0.11, H * 0.02, H * 0.02); spark.circle(H * 0.09, H * 0.02, H * 0.02); }, '#FFFFFF', 0);
+
+    const mouth = gfx(parent, 'Mouth', 0, H * 0.24);
+    mouth.strokeColor = hex('#2B2418');
+    mouth.lineWidth = Math.max(2, H * 0.05);
+    mouth.moveTo(-H * 0.07, H * 0.02);
+    mouth.lineTo(0, -H * 0.02);
+    mouth.lineTo(H * 0.07, H * 0.02);
+    mouth.stroke();
+
+    if (kind === 'stick' || kind === 'stone') {
+      const w = gfx(parent, 'Weapon');
       w.strokeColor = hex('#8A5A2B');
-      w.lineWidth = Math.max(4, H * 0.12);
-      w.moveTo(H * 0.22, -H * 0.06);
-      w.lineTo(H * 0.46, H * 0.3);
+      w.lineWidth = Math.max(3, H * 0.1);
+      w.moveTo(H * 0.24, -H * 0.1);
+      w.lineTo(H * 0.46, H * 0.26);
       w.stroke();
-      w.fillColor = hex('#8A5A2B');
-      w.circle(H * 0.48, H * 0.34, H * 0.09);
-      w.fill();
-    } else if (kind === 'stone') {
-      const w = gfx(parent, 'Axe');
-      w.strokeColor = hex('#8A5A2B');
-      w.lineWidth = Math.max(4, H * 0.1);
-      w.moveTo(H * 0.22, -H * 0.06);
-      w.lineTo(H * 0.44, H * 0.26);
-      w.stroke();
-      w.fillColor = hex('#9AA5B1');
-      w.moveTo(H * 0.38, H * 0.2);
-      w.lineTo(H * 0.62, H * 0.34);
-      w.lineTo(H * 0.4, H * 0.42);
-      w.close();
-      w.fill();
+      if (kind === 'stone') {
+        w.fillColor = hex('#9AA5B1');
+        w.moveTo(H * 0.38, H * 0.2);
+        w.lineTo(H * 0.62, H * 0.32);
+        w.lineTo(H * 0.4, H * 0.4);
+        w.close();
+        w.fill();
+      }
     }
   }
 
