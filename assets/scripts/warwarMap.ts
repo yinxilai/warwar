@@ -32,7 +32,7 @@ export class WarwarMap extends Component {
   private rebuild() {
     this.node.destroyAllChildren();
     const bg = gfx(this.node, 'BG');
-    blob(bg, '#E9CE93', () => bg.rect(-375, -667, 750, 1334), '#D9BC7F', 0);
+    blob(bg, '#D8B77C', () => bg.rect(-375, -667, 750, 1334), '#C6A268', 0);
     if (this.view === 'home') this.buildHome();
     else this.buildLadder();
     this.buildTopBar();
@@ -65,6 +65,24 @@ export class WarwarMap extends Component {
     const flag = gfx(tower, 'Flag');
     blob(flag, '#E06B5B', () => flag.rect(3, 148, 42, 22), COLORS.ink, 4);
 
+    // 土地深浅斑块（固定位置，避免每次重绘抖动）
+    const patches: number[][] = [
+      [-280, 160, 90, 26], [-60, 60, 70, 20], [170, 210, 110, 30], [290, -60, 80, 22],
+      [-320, -260, 100, 28], [-40, -380, 120, 32], [200, -460, 90, 24], [60, 320, 80, 20],
+      [-180, -560, 110, 26], [300, 380, 70, 18],
+    ];
+    const pat = gfx(this.node, 'SoilPatches');
+    for (const q of patches) {
+      pat.fillColor = hex('#C9A468');
+      pat.ellipse(q[0], q[1], q[2], q[3]);
+      pat.fill();
+    }
+    const pat2 = gfx(this.node, 'SoilLight');
+    for (const q of [[-150, 240, 60, 16], [220, 120, 50, 14], [30, -120, 70, 18], [-260, -40, 54, 15]]) {
+      pat2.fillColor = hex('#E4C68C');
+      pat2.ellipse(q[0], q[1], q[2], q[3]);
+      pat2.fill();
+    }
     this.buildClouds();
     const k1 = this.drawKid(-250, -120, '#C98C4A', 'stick', 1);
     this.floatKid(k1, -120, 0);
@@ -72,7 +90,7 @@ export class WarwarMap extends Component {
     this.floatKid(k2, -140, 1.6);
     const cat = this.drawCat(-206, -172, 0.8);
     this.floatKid(cat, -172, 3.1);
-    const tufts: number[][] = [[-300, 120, 1.1], [-80, 90, 0.8], [90, 160, 1.2], [240, 60, 0.7], [-250, -330, 1], [60, -300, 0.9], [280, -250, 1.1], [-40, -520, 0.8], [210, -540, 1], [-320, -40, 0.9]];
+    const tufts: number[][] = [[-300, 120, 1.8], [-80, 90, 1.4], [90, 160, 2.0], [240, 60, 1.3], [-250, -330, 1.7], [60, -300, 1.5], [280, -250, 1.9], [-40, -520, 1.4], [210, -540, 1.7], [-320, -40, 1.5]];
     for (const t of tufts) this.tuft(t[0], t[1], t[2]);
     this.tree(-120, 300, 0.8);
     this.tree(150, 340, 0.65);
@@ -98,20 +116,20 @@ export class WarwarMap extends Component {
     const left = node2d(this.node, 'Left', 70, 80, -240, -400);
     const lg = left.addComponent(Graphics);
     blob(lg, '#8FD6F5', () => { lg.moveTo(16, 28); lg.lineTo(-16, 0); lg.lineTo(16, -28); lg.close(); }, '#4FA8D8', 5);
-    left.addComponent(UIOpacity).opacity = 190;
+    left.addComponent(UIOpacity).opacity = 64;
     left.on(Node.EventType.TOUCH_END, () => this.changeLevel(-1), this);
 
     const right = node2d(this.node, 'Right', 70, 80, 240, -400);
     const rg = right.addComponent(Graphics);
     blob(rg, '#8FD6F5', () => { rg.moveTo(-16, 28); rg.lineTo(16, 0); rg.lineTo(-16, -28); rg.close(); }, '#4FA8D8', 5);
-    right.addComponent(UIOpacity).opacity = 190;
+    right.addComponent(UIOpacity).opacity = 64;
     right.on(Node.EventType.TOUCH_END, () => this.changeLevel(1), this);
 
 
     const btn = node2d(this.node, 'BattleBtn', 300, 84, 0, -400);
     const bg2 = btn.addComponent(Graphics);
     blob(bg2, '#8FD6F5', () => bg2.roundRect(-150, -42, 300, 84, 18), '#4FA8D8', 6);
-    btn.addComponent(UIOpacity).opacity = 150;
+    btn.addComponent(UIOpacity).opacity = 51;
     label(btn, 'T', 'Battle', 0, 0, 32, COLORS.text, true);
     btn.on(Node.EventType.TOUCH_END, () => this.play(this.currentLevel), this);
 
@@ -526,13 +544,22 @@ export class WarwarMap extends Component {
     }
   }
 
+  /** 草堆：土墩 + 多根长短不一的草叶 */
   private tuft(x: number, y: number, sc: number) {
-    const g = gfx(this.node, 'Tuft', x, y);
-    g.strokeColor = hex('#8FA63C'); g.lineWidth = 3;
-    g.moveTo(-7 * sc, 0); g.lineTo(-9 * sc, 11 * sc);
-    g.moveTo(0, 0); g.lineTo(-1 * sc, 14 * sc);
-    g.moveTo(7 * sc, 0); g.lineTo(9 * sc, 10 * sc);
-    g.stroke();
+    const mound = gfx(this.node, 'Mound', x, y);
+    blob(mound, '#B08B4F', () => mound.ellipse(0, -2, 20 * sc, 7 * sc), '#9A7740', 2);
+    const blades: number[][] = [
+      [-12, 16, -5], [-8, 24, -2], [-3, 30, 1], [2, 26, 3], [7, 20, 5], [11, 13, 8],
+    ];
+    for (let i = 0; i < blades.length; i++) {
+      const b = blades[i];
+      const g = gfx(this.node, 'Blade', x, y);
+      g.strokeColor = hex(i % 2 === 0 ? '#8FA63C' : '#7C9433');
+      g.lineWidth = 3 * sc;
+      g.moveTo(b[0] * sc, 0);
+      g.bezierCurveTo(b[0] * sc * 0.6, b[1] * 0.5 * sc, b[0] * sc * 0.3, b[1] * 0.8 * sc, b[2] * sc, b[1] * sc);
+      g.stroke();
+    }
   }
 
   private floatKid(n: Node, baseY: number, phase: number) {
