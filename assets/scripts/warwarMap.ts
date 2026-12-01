@@ -65,35 +65,25 @@ export class WarwarMap extends Component {
     const flag = gfx(tower, 'Flag');
     blob(flag, '#E06B5B', () => flag.rect(3, 148, 42, 22), COLORS.ink, 4);
 
+    this.buildClouds();
     this.tree(-120, 300, 0.8);
     this.tree(150, 340, 0.65);
 
-    // 每日任务（可领）
-    const daily = node2d(this.node, 'Daily', 560, 92, -20, 420);
-    const dg = daily.addComponent(Graphics);
-    blob(dg, COLORS.bar, () => dg.roundRect(-280, -46, 560, 92, 16), COLORS.ink, 4);
-    label(daily, 'T', '每日任务', -190, 18, 19, COLORS.text, true);
-    label(daily, 'S', `击败 ${Math.min(10, Save.dailyKills)}/10 名敌人`, -190, -16, 15, COLORS.textDim);
-    const canClaim = Save.canClaimDaily();
-    const claim = button(daily, 'Claim', 170, 0, 150, 62,
-      canClaim ? '领 20钻' : (Save.dailyClaimed ? '已领' : '进行中'),
-      canClaim ? '#2E7D5B' : '#4B5563', COLORS.ink, 16,
-      () => {
-        if (Save.claimDaily()) { this.rebuild(); toast(this, this.node, '+20 钻石', 330); }
-        else toast(this, this.node, Save.dailyClaimed ? '今天已领过' : '还没完成任务', 330);
-      }, this);
-    claim.setPosition(170, 0, 0);
-
-    // 签到
-    const sign = node2d(this.node, 'Sign', 150, 84, -300, -300);
-    const sg = sign.addComponent(Graphics);
-    const canSign = Save.canSignIn();
-    blob(sg, canSign ? '#8A5C1B' : '#3A4553', () => sg.roundRect(-75, -42, 150, 84, 14), COLORS.ink, 4);
-    label(sign, 'T', canSign ? '每日签到' : '已签到', 0, 10, 18, COLORS.text, true);
-    label(sign, 'S', canSign ? '+10 钻石' : '明天再来', 0, -18, 14, COLORS.diamond);
-    sign.on(Node.EventType.TOUCH_END, () => {
-      if (Save.signIn()) { this.rebuild(); toast(this, this.node, '+10 钻石', 330); }
-      else toast(this, this.node, '今天已签到', 330);
+    // 每日任务：右上角小图标 + 红点
+    const taskBtn = node2d(this.node, 'TaskBtn', 96, 96, 318, 470);
+    const tbg = taskBtn.addComponent(Graphics);
+    blob(tbg, '#3A4553', () => tbg.circle(0, 0, 44), COLORS.ink, 4);
+    const tgi = gfx(taskBtn, 'Icon');
+    blob(tgi, '#FFE0A3', () => tgi.roundRect(-20, -22, 40, 44, 6), COLORS.ink, 3);
+    blob(tgi, '#8A5A2B', () => tgi.rect(-14, 4, 28, 4), '#8A5A2B', 0);
+    if (Save.canClaimDaily()) {
+      const dot = gfx(taskBtn, 'Dot');
+      blob(dot, '#E05B5B', () => dot.circle(30, 30, 10), '#FFFFFF', 3);
+    }
+    taskBtn.on(Node.EventType.TOUCH_END, () => {
+      if (!debounceTap('task')) return;
+      if (Save.claimDaily()) { this.rebuild(); toast(this, this.node, '+20 钻石', 330); }
+      else toast(this, this.node, Save.dailyClaimed ? '今天已领过' : '击败 10 名敌人后可领', 330);
     }, this);
 
     // 关卡切换
@@ -250,8 +240,13 @@ export class WarwarMap extends Component {
       blob(cg, '#232E3D', () => cg.roundRect(-100, -33, 200, 66, 14), COLORS.ink, 3);
       const ic = gfx(chip, 'Ic', -68, 0);
       blob(ic, cur === 'gold' ? COLORS.gold : COLORS.diamond, () => ic.circle(0, 0, 16), COLORS.ink, 3);
-      label(chip, 'V', `${cur === 'gold' ? Save.gold : Save.diamond}`, 20, 0, 24,
+      label(chip, 'V', `${cur === 'gold' ? Save.gold : Save.diamond}`, 10, 0, 24,
         cur === 'gold' ? COLORS.gold : COLORS.diamond, true);
+      const plus = node2d(chip, 'Plus', 40, 40, 78, 0);
+      const plg = plus.addComponent(Graphics);
+      blob(plg, '#2E7D5B', () => plg.circle(0, 0, 17), COLORS.ink, 3);
+      label(plus, 'P', '+', 0, 1, 24, COLORS.text, true);
+      plus.on(Node.EventType.TOUCH_END, () => { if (debounceTap('plus_' + cur)) openGoods(this, this.node); }, this);
     };
     mk(-180, 'gold');
     mk(180, 'diamond');
@@ -280,7 +275,7 @@ export class WarwarMap extends Component {
         sw.moveTo(18, -16); sw.lineTo(-18, 20); sw.stroke();
       } else {
         if (active) blob(cg, COLORS.navActive, () => cg.roundRect(-66, -64, 132, 128, 12), COLORS.ink, 3);
-        label(cell, 'I', it.key === 'codex' ? '书' : (it.key === 'shop' ? '店' : ''), 0, 22, 28, '#E8EEF5', true);
+        this.navIcon(it.key, cell);
       }
       label(cell, 'L', it.text, 0, -44, 16, active ? '#FFE066' : COLORS.textDim, active);
       cell.on(Node.EventType.TOUCH_END, () => {
@@ -294,16 +289,23 @@ export class WarwarMap extends Component {
   }
 
   // ==================== 悬浮球广告 ====================
+  private chestPulse: Node | null = null;
   private buildFloating() {
-    const ball = node2d(this.node, 'FloatingBall', 120, 120, 300, -150);
-    const g = ball.addComponent(Graphics);
-    blob(g, this.floatReady ? '#2E7D5B' : '#4B5563', () => g.circle(0, 0, 50), COLORS.ink, 5);
-    const gem = gfx(ball, 'Gem');
-    blob(gem, COLORS.diamond, () => {
-      gem.moveTo(0, 22); gem.lineTo(18, 0); gem.lineTo(0, -22); gem.lineTo(-18, 0); gem.close();
-    }, COLORS.ink, 4);
-    label(ball, 'T', '+5', 0, -62, 18, COLORS.ink, true);
-    ball.on(Node.EventType.TOUCH_END, () => this.floatAd(), this);
+    const box = node2d(this.node, 'FloatingBall', 140, 140, 300, -300);
+    const g = box.addComponent(Graphics);
+    blob(g, '#B8862B', () => g.roundRect(-52, -40, 104, 80, 12), COLORS.ink, 5);
+    blob(g, '#F5C542', () => g.rect(-52, -4, 104, 12), COLORS.ink, 3);
+    blob(g, '#F5C542', () => g.circle(0, -22, 12), COLORS.ink, 3);
+    label(box, 'T', '免费', 0, -62, 18, COLORS.ink, true);
+    box.on(Node.EventType.TOUCH_END, () => this.floatAd(), this);
+    this.chestPulse = box;
+    const pulse = () => {
+      if (!box.isValid) return;
+      const sc = 1 + Math.sin(Date.now() / 300) * 0.06;
+      box.setScale(sc, sc, 1);
+      this.scheduleOnce(pulse, 0.05);
+    };
+    pulse();
   }
 
   private floatAd() {
@@ -489,6 +491,42 @@ export class WarwarMap extends Component {
     if (this.battleNode && this.battleNode.isValid) this.battleNode.active = false;
     this.node.active = true;
     this.rebuild();
+  }
+
+  private buildClouds() {
+    const a = gfx(this.node, 'CloudA', -200, 470);
+    blob(a, '#FFFFFF', () => { a.circle(-24, 0, 22); a.circle(0, 6, 28); a.circle(24, 0, 20); }, '#DDEBF5', 3);
+    const b = gfx(this.node, 'CloudB', 160, 520);
+    blob(b, '#FFFFFF', () => { b.circle(-18, 0, 18); b.circle(0, 5, 22); b.circle(18, 0, 16); }, '#DDEBF5', 3);
+    const drift = () => {
+      if (!a.node.isValid) return;
+      const t = (Date.now() / 1000) % 30;
+      a.node.setPosition(-200 + t * 18, 470, 0);
+      b.node.setPosition(160 - t * 12, 520, 0);
+      this.scheduleOnce(drift, 0.06);
+    };
+    drift();
+  }
+
+  private navIcon(kind: string, cell: Node) {
+    const ink = '#E8EEF5';
+    const g = gfx(cell, 'ico_' + kind, 0, 18);
+    if (kind === 'home') {
+      blob(g, ink, () => { g.moveTo(-20, -2); g.lineTo(0, 16); g.lineTo(20, -2); g.close(); }, COLORS.ink, 3);
+      blob(g, ink, () => g.rect(-13, -22, 26, 20), COLORS.ink, 3);
+    } else if (kind === 'ladder') {
+      blob(g, '#B7C3D0', () => g.rect(-4, -20, 8, 38), COLORS.ink, 3);
+      blob(g, ink, () => { g.moveTo(5, 18); g.lineTo(20, 10); g.lineTo(5, 2); g.close(); }, COLORS.ink, 3);
+    } else if (kind === 'codex') {
+      blob(g, ink, () => g.roundRect(-20, -16, 24, 34, 5), COLORS.ink, 3);
+      blob(g, '#7FD8E8', () => g.roundRect(-2, -18, 24, 34, 5), COLORS.ink, 3);
+    } else {
+      blob(g, ink, () => g.roundRect(-18, -8, 34, 20, 4), COLORS.ink, 3);
+      const w1 = gfx(cell, 'nw1', -8, 36);
+      blob(w1, ink, () => w1.circle(0, 0, 5), COLORS.ink, 3);
+      const w2 = gfx(cell, 'nw2', 10, 36);
+      blob(w2, ink, () => w2.circle(0, 0, 5), COLORS.ink, 3);
+    }
   }
 
   private tree(x: number, y: number, s: number) {
