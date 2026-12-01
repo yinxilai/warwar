@@ -109,11 +109,36 @@ export class WarwarMap extends Component {
 
     label(this.node, 'LevelText', `第 ${this.currentLevel} 关`, 0, -352, 26, COLORS.ink, true);
 
+    // 关卡名 + 敌方兵力预览
+    const def = LEVELS[Math.min(this.currentLevel - 1, LEVELS.length - 1)];
+    const cnt: Record<string, number> = {};
+    for (const w of (def ? def.waves : [])) {
+      for (let i = 0; i < w.count; i++) {
+        const k = w.kinds[i % w.kinds.length];
+        cnt[k] = (cnt[k] || 0) + 1;
+      }
+    }
+    const parts: string[] = [];
+    for (const k of Object.keys(cnt)) parts.push(`${UNITS[k as Kind].name} ${cnt[k]}`);
+    label(this.node, 'LevelName', def ? def.name : '', 0, -386, 18, '#3F5B32', true);
+    if (parts.length > 0) {
+      label(this.node, 'EnemyPreview', '敌方：' + parts.join(' · '), 0, -414, 15, '#6B3FA0');
+    }
+
     const btn = node2d(this.node, 'BattleBtn', 400, 104, 0, -470);
     const bg2 = btn.addComponent(Graphics);
     blob(bg2, COLORS.blue, () => bg2.roundRect(-200, -52, 400, 104, 20), COLORS.blueDark, 6);
     label(btn, 'T', 'Battle', 0, 0, 42, COLORS.text, true);
     btn.on(Node.EventType.TOUCH_END, () => this.play(this.currentLevel), this);
+
+    // 呼吸动画
+    const pulse = () => {
+      if (!btn.isValid) return;
+      const s = 1 + Math.sin(Date.now() / 380) * 0.035;
+      btn.setScale(s, s, 1);
+      this.scheduleOnce(pulse, 0.05);
+    };
+    pulse();
   }
 
   // ==================== 伙伴商店 ====================
