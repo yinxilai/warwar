@@ -114,11 +114,6 @@ export class WarwarMap extends Component {
     const cat = this.drawCat(-122, -226, 0.85);
     this.floatKid(cat, -226, 3.1);
 
-    // 四角暗角，增加景深
-    const vg = gfx(this.node, 'Vignette');
-    blob(vg, '#000000', () => { vg.rect(-375, -667, 750, 90); vg.rect(-375, 597, 750, 70); vg.rect(-375, -667, 90, 1334); vg.rect(285, -667, 90, 1334); }, '#000000', 0);
-    vg.node.addComponent(UIOpacity).opacity = 16;
-
     // 关卡切换 + 出战
     const left = node2d(this.node, 'Left', 70, 80, -240, -400);
     const lg = left.addComponent(Graphics);
