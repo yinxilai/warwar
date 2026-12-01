@@ -210,7 +210,7 @@ export class WarwarMap extends Component {
   /** 左上角：每日宝箱 */
   private buildChest() {
     label(this.node, 'ChestTip', '每日宝箱', -250, 136, 22, '#FFFFFF', true);
-    label(this.node, 'ChestNum', '', -250, 108, 18, '#E9CFA4', true);
+    label(this.node, 'ChestNum', Save.chestReady() ? '免费 +20' : ('广告 +20  ' + (2 - Save.chestAdsLeft()) + '/2'), -250, 108, 18, '#E9CFA4', true);
     const box = node2d(this.node, 'Chest', 120, 100, -250, 50);
     const g = box.addComponent(Graphics);
     blob(g, '#B8862B', () => g.roundRect(-46, -34, 92, 70, 10), COLORS.ink, 4);
@@ -224,6 +224,7 @@ export class WarwarMap extends Component {
         this.rebuild();
         return;
       }
+      if (!Save.useChestAd()) { toast(this, this.node, '今天的宝箱广告已用完，明天再来', 330); return; }
       showAd(this, this.node, '看广告领 20 钻石', () => {
         Save.addDiamond(20);
         Save.persist();

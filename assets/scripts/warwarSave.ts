@@ -26,6 +26,7 @@ export const Save = {
   dailyKills: 0,
   dailyDate: '',
   chestDate: '',
+  chestAds: 0,
   dailyClaimed: false,
   /** 抽奖 */
   gachaDate: '',
@@ -75,6 +76,7 @@ export const Save = {
         this.signDate = typeof p.signDate === 'string' ? p.signDate : '';
         this.dailyDate = typeof p.dailyDate === 'string' ? p.dailyDate : '';
         this.chestDate = typeof p.chestDate === 'string' ? p.chestDate : '';
+        this.chestAds = this.num(p.chestAds);
         this.dailyKills = this.num(p.dailyKills);
         this.dailyClaimed = p.dailyClaimed === true;
         this.gachaDate = typeof p.gachaDate === 'string' ? p.gachaDate : '';
@@ -111,7 +113,7 @@ export const Save = {
       sys.localStorage.setItem(KEY, JSON.stringify({
         gold: this.gold, diamond: this.diamond, unlocked: this.unlocked,
         stars: this.stars, owned: this.owned, unitLevel: this.unitLevel,
-        signDate: this.signDate, dailyDate: this.dailyDate, chestDate: this.chestDate,
+        signDate: this.signDate, dailyDate: this.dailyDate, chestDate: this.chestDate, chestAds: this.chestAds,
         dailyKills: this.dailyKills, dailyClaimed: this.dailyClaimed,
         gachaDate: this.gachaDate, gachaToday: this.gachaToday,
         companions: this.companions, items: this.items,
@@ -173,13 +175,28 @@ export const Save = {
     return this.chestDate !== today();
   },
 
+  /** 当天还能看几次宝箱广告 */
+  chestAdsLeft(): number {
+    if (this.chestDate !== today()) return 2;
+    return Math.max(0, 2 - this.chestAds);
+  },
+
+  useChestAd(): boolean {
+    if (this.chestReady()) return false;
+    if (this.chestAdsLeft() <= 0) return false;
+    this.chestAds++;
+    this.persist();
+    return true;
+  },
+
   /** 领每日宝箱：成功返回获得的钻石数 */
   claimChest(): number {
     if (!this.chestReady()) return 0;
     this.chestDate = today();
-    this.diamond += 10;
+    this.diamond += 20;
+    this.chestAds = 0;
     this.persist();
-    return 10;
+    return 20;
   },
 
   canClaimDaily(): boolean {

@@ -113,7 +113,16 @@ export function floatText(host: Component, parent: Node, text: string,
  * 模拟激励视频（上线替换成微信广告 SDK 即可）。
  * 3 秒倒计时，期间不可关闭；结束回调 onDone。
  */
+let lastAdAt = 0;
+const AD_CD = 60;
+
 export function showAd(host: Component, parent: Node, title: string, onDone: () => void, seconds = 3) {
+  const now = Date.now();
+  if (now - lastAdAt < AD_CD * 1000) {
+    toast(host, parent, '广告冷却中，请稍后再试', 330);
+    return;
+  }
+  lastAdAt = now;
   const mask = node2d(parent, 'AdMask', 750, 1334, 0, 0);
   const mg = mask.addComponent(Graphics);
   blob(mg, '#05080D', () => mg.rect(-375, -667, 750, 1334), COLORS.ink, 0);
