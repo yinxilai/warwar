@@ -23,11 +23,11 @@ export class WarwarMap extends Component {
   private battle: WarwarBattle | null = null;
 
   onLoad() {
-    for (const k of ['houseSmall1', 'castleSmall', 'grass1']) {
-      resources.load('terrain/' + k + '/spriteFrame', SpriteFrame, (err, sf) => {
+    for (const k of ['houseSmall1', 'castleSmall', 'sun', 'cloud1', 'cloud2', 'treePine', 'treeSmall_green1', 'bush1', 'bush2', 'bushOrange1', 'hills']) {
+      resources.load('home/' + k + '/spriteFrame', SpriteFrame, (err, sf) => {
         if (!err && sf) {
           this.art[k] = sf;
-          if (this.art['houseSmall1'] && this.art['castleSmall'] && this.art['grass1'] && this.view === 'home') {
+          if (this.art['hills'] && this.art['houseSmall1'] && this.view === 'home') {
             this.rebuild();
           }
         }
@@ -52,58 +52,47 @@ export class WarwarMap extends Component {
   }
 
   // ==================== 主页 ====================
+  private put(key: string, x: number, y: number, w: number, h: number, sc = 1, rot = 0): Node | null {
+    const sf = this.art[key];
+    if (!sf) return null;
+    const n = node2d(this.node, key, w, h, x, y);
+    const sp = n.addComponent(Sprite);
+    sp.sizeMode = Sprite.SizeMode.CUSTOM;
+    sp.spriteFrame = sf;
+    n.setScale(sc, sc, 1);
+    n.angle = rot;
+    return n;
+  }
+
   private buildHome() {
-    const hill = gfx(this.node, 'Hill');
-    blob(hill, '#8FD3F0', () => hill.roundRect(-420, 150, 840, 340, 170), '#8FD3F0', 0);
-    const road = gfx(this.node, 'Road');
-    blob(road, COLORS.road, () => road.rect(-375, -40, 750, 100), COLORS.roadDark, 0);
-
-    // 我方神庙（下移）
-    const temple = node2d(this.node, 'Temple', 170, 200, -280, -150);
-    const tg = temple.addComponent(Graphics);
-    blob(tg, '#EDEFF2', () => tg.rect(-55, 0, 110, 120), COLORS.ink, 5);
-    const win = gfx(temple, 'Window');
-    blob(win, '#9BD9F0', () => win.roundRect(-16, 42, 32, 30, 6), COLORS.ink, 3);
-    const roof = gfx(temple, 'Roof');
-    blob(roof, '#EDEFF2', () => {
-      roof.moveTo(-75, 120); roof.lineTo(0, 166); roof.lineTo(75, 120); roof.close();
-    }, COLORS.ink, 5);
-
-    // 敌方塔（上移）
-    const tower = node2d(this.node, 'Tower', 170, 220, 290, 150);
-    const tw = tower.addComponent(Graphics);
-    blob(tw, '#D9B382', () => {
-      tw.moveTo(-52, 0); tw.lineTo(52, 0); tw.lineTo(34, 140); tw.lineTo(-34, 140); tw.close();
-    }, COLORS.ink, 5);
-    const flag = gfx(tower, 'Flag');
-    blob(flag, '#E06B5B', () => flag.rect(3, 148, 42, 22), COLORS.ink, 4);
-
+    // 天空
+    const sky = gfx(this.node, 'Sky');
+    blob(sky, '#BFE9F7', () => sky.rect(-375, 40, 750, 630), '#BFE9F7', 0);
+    // 远山
+    this.put('hills', 0, 150, 900, 330, 1.15);
+    // 地面
+    const ground = gfx(this.node, 'Ground');
+    blob(ground, '#EBCF9B', () => ground.rect(-375, -667, 750, 740), '#D9BC7F', 0);
+    // 太阳
+    this.put('sun', 250, 470, 120, 120);
+    // 云
     this.buildClouds();
-    const k1 = this.drawKid(-250, -120, '#C98C4A', 'stick', 1);
-    this.floatKid(k1, -120, 0);
-    const k2 = this.drawKid(-170, -140, '#7FB069', 'none', 0.85);
-    this.floatKid(k2, -140, 1.6);
-    const cat = this.drawCat(-206, -172, 0.8);
-    this.floatKid(cat, -172, 3.1);
-    this.tree(-120, 300, 0.8);
-    this.tree(150, 340, 0.65);
-
-    // 每日任务：右上角小图标 + 红点
-    const taskBtn = node2d(this.node, 'TaskBtn', 96, 96, 318, 470);
-    const tbg = taskBtn.addComponent(Graphics);
-    blob(tbg, '#3A4553', () => tbg.circle(0, 0, 44), COLORS.ink, 4);
-    const tgi = gfx(taskBtn, 'Icon');
-    blob(tgi, '#FFE0A3', () => tgi.roundRect(-20, -22, 40, 44, 6), COLORS.ink, 3);
-    blob(tgi, '#8A5A2B', () => tgi.rect(-14, 4, 28, 4), '#8A5A2B', 0);
-    if (Save.canClaimDaily()) {
-      const dot = gfx(taskBtn, 'Dot');
-      blob(dot, '#E05B5B', () => dot.circle(30, 30, 10), '#FFFFFF', 3);
-    }
-    taskBtn.on(Node.EventType.TOUCH_END, () => {
-      if (!debounceTap('task')) return;
-      if (Save.claimDaily()) { this.rebuild(); toast(this, this.node, '+20 钻石', 330); }
-      else toast(this, this.node, Save.dailyClaimed ? '今天已领过' : '击败 10 名敌人后可领', 330);
-    }, this);
+    // 建筑
+    this.put('houseSmall1', -265, -30, 200, 133);
+    this.put('castleSmall', 275, -20, 250, 197);
+    // 植被
+    this.put('treePine', -335, 40, 130, 312, 0.85);
+    this.put('treeSmall_green1', 120, -30, 100, 100, 1.1);
+    this.put('bush1', -120, -95, 140, 70, 1);
+    this.put('bush2', 45, 25, 130, 65, 0.9);
+    this.put('bushOrange1', 335, -120, 120, 60, 0.9);
+    // 小人 + 猫
+    const k1 = this.drawKid(-150, -160, '#C98C4A', 'stick', 1);
+    this.floatKid(k1, -160, 0);
+    const k2 = this.drawKid(-70, -180, '#7FB069', 'none', 0.85);
+    this.floatKid(k2, -180, 1.6);
+    const cat = this.drawCat(-108, -212, 0.75);
+    this.floatKid(cat, -212, 3.1);
 
     // 关卡切换
     const left = node2d(this.node, 'Left', 70, 80, -240, -400);
@@ -118,7 +107,6 @@ export class WarwarMap extends Component {
     right.addComponent(UIOpacity).opacity = 64;
     right.on(Node.EventType.TOUCH_END, () => this.changeLevel(1), this);
 
-
     const btn = node2d(this.node, 'BattleBtn', 300, 84, 0, -400);
     const bg2 = btn.addComponent(Graphics);
     blob(bg2, '#8FD6F5', () => bg2.roundRect(-150, -42, 300, 84, 18), '#4FA8D8', 6);
@@ -126,51 +114,15 @@ export class WarwarMap extends Component {
     label(btn, 'T', 'Battle', 0, 0, 32, COLORS.text, true);
     btn.on(Node.EventType.TOUCH_END, () => this.play(this.currentLevel), this);
 
-    // 呼吸动画
     const pulse = () => {
       if (!btn.isValid) return;
-      const s = 1 + Math.sin(Date.now() / 380) * 0.035;
+      const s = 1 + Math.sin(Date.now() / 380) * 0.03;
       btn.setScale(s, s, 1);
       this.scheduleOnce(pulse, 0.05);
     };
     pulse();
   }
 
-  // ==================== 伙伴商店 ====================
-  private buildCompanions() {
-    const ids = Object.keys(COMPANION_PRICE);
-    const bonus = Math.round(Save.petSpeed() * 100);
-    label(this.node, 'PetBonus', `伙伴移速 +${bonus}%`, 0, -206, 14, '#2B6E2B', true);
-
-    for (let i = 0; i < ids.length; i++) {
-      const id = ids[i];
-      const def = COMPANIONS[id];
-      const price = COMPANION_PRICE[id];
-      const owned = Save.companions[id] === true;
-      const x = -230 + i * 230;
-      const chip = node2d(this.node, `Pet_${id}`, 210, 92, x, -272);
-      const cg = chip.addComponent(Graphics);
-      blob(cg, owned ? '#1E3A2A' : '#243244',
-        () => cg.roundRect(-105, -46, 210, 92, 16),
-        owned ? '#4FD1C5' : (def.kind === '动物' ? '#F0A0C0' : '#7FB069'), 4);
-      label(chip, 'N', def.name, 0, 22, 18, COLORS.text, true);
-      label(chip, 'D', owned ? '已拥有' : `${price} 金币`, 0, -8, 15,
-        owned ? COLORS.good : COLORS.gold, true);
-      label(chip, 'B', owned ? def.desc : '点击购买', 0, -32, 11, COLORS.textDim);
-
-      chip.on(Node.EventType.TOUCH_END, () => {
-        if (Save.companions[id]) { toast(this, this.node, `${def.name} 已拥有`, 330); return; }
-        if (Save.gold < price) { toast(this, this.node, '金币不足', 330); return; }
-        Save.gold -= price;
-        Save.addCompanion(id);
-        Save.persist();
-        this.rebuild();
-        toast(this, this.node, `获得伙伴 ${def.name}`, 330);
-      }, this);
-    }
-  }
-
-  // ==================== 关卡串 ====================
   private buildLadder() {
     const total = LEVELS.length;
     const perPage = 9;
@@ -499,25 +451,20 @@ export class WarwarMap extends Component {
   }
 
   private buildClouds() {
-    const make = (x: number, y: number, sc: number, speed: number, phase: number) => {
-      const c = gfx(this.node, 'Cloud', x, y);
-      blob(c, '#FFFFFF', () => {
-        c.circle(-34 * sc, 0, 20 * sc);
-        c.circle(-14 * sc, 8 * sc, 26 * sc);
-        c.circle(10 * sc, 6 * sc, 24 * sc);
-        c.circle(30 * sc, -2 * sc, 18 * sc);
-      }, '#DCE9F2', 3);
+    const make = (key: string, x: number, y: number, sc: number, speed: number, phase: number) => {
+      const n = this.put(key, x, y, 220 * sc, 130 * sc);
+      if (!n) return;
       const drift = () => {
-        if (!c.node.isValid) return;
+        if (!n.isValid) return;
         const tt = (Date.now() / 1000) % 40;
-        c.node.setPosition(x + tt * speed, y + Math.sin(Date.now() / 900 + phase) * 6, 0);
+        n.setPosition(x + tt * speed, y + Math.sin(Date.now() / 900 + phase) * 6, 0);
         this.scheduleOnce(drift, 0.06);
       };
       drift();
     };
-    make(-230, 470, 1.0, 10, 0);
-    make(120, 520, 0.75, 7, 1.2);
-    make(300, 430, 0.9, 12, 2.4);
+    make('cloud1', -190, 480, 1.0, 9, 0);
+    make('cloud2', 140, 520, 0.8, 6, 1.5);
+    make('cloud1', 330, 450, 0.6, 12, 2.6);
   }
 
   private navIcon(kind: string, cell: Node) {
@@ -534,24 +481,6 @@ export class WarwarMap extends Component {
       blob(g, '#7FD8E8', () => g.roundRect(-2, -18, 24, 34, 5), COLORS.ink, 3);
     } else {
       blob(g, ink, () => g.roundRect(-18, -8, 34, 20, 4), COLORS.ink, 3);
-    }
-  }
-
-  /** 草堆：土墩 + 多根长短不一的草叶 */
-  private tuft(x: number, y: number, sc: number) {
-    const mound = gfx(this.node, 'Mound', x, y);
-    blob(mound, '#B08B4F', () => mound.ellipse(0, -2, 20 * sc, 7 * sc), '#9A7740', 2);
-    const blades: number[][] = [
-      [-12, 16, -5], [-8, 24, -2], [-3, 30, 1], [2, 26, 3], [7, 20, 5], [11, 13, 8],
-    ];
-    for (let i = 0; i < blades.length; i++) {
-      const b = blades[i];
-      const g = gfx(this.node, 'Blade', x, y);
-      g.strokeColor = hex(i % 2 === 0 ? '#8FA63C' : '#7C9433');
-      g.lineWidth = 3 * sc;
-      g.moveTo(b[0] * sc, 0);
-      g.bezierCurveTo(b[0] * sc * 0.6, b[1] * 0.5 * sc, b[0] * sc * 0.3, b[1] * 0.8 * sc, b[2] * sc, b[1] * sc);
-      g.stroke();
     }
   }
 
@@ -578,7 +507,6 @@ export class WarwarMap extends Component {
     blob(body, tunic, () => body.roundRect(-22, -24, 44, 44, 14), ink, 4);
     const arms = gfx(root, 'Arms');
     blob(arms, skin, () => { arms.circle(-25, -8, 8); arms.circle(25, -8, 8); }, ink, 3);
-
     const head = gfx(root, 'Head', 0, 30);
     blob(head, skin, () => head.circle(0, 0, 28), ink, 4);
     const hair = gfx(root, 'Hair', 0, 30);
@@ -622,14 +550,14 @@ export class WarwarMap extends Component {
     blob(eyes, '#2B2418', () => { eyes.circle(-9, 0, 5); eyes.circle(9, 0, 5); }, '#2B2418', 0);
     const glow = gfx(root, 'EyeShine', 0, 18);
     blob(glow, '#FFFFFF', () => { glow.circle(-10, 2, 2); glow.circle(8, 2, 2); }, '#FFFFFF', 0);
-    const nose = gfx(root, 'Nose', 0, 8);
-    blob(nose, '#E88A8A', () => nose.circle(0, 0, 3), ink, 0);
     const blush = gfx(root, 'Blush', 0, 8);
     blob(blush, '#F7A0A0', () => { blush.circle(-16, 0, 4); blush.circle(16, 0, 4); }, '#F7A0A0', 0);
     blush.node.addComponent(UIOpacity).opacity = 150;
     const mm = gfx(root, 'Mouth');
     mm.strokeColor = hex('#8A5A2B'); mm.lineWidth = 2;
     mm.moveTo(-5, 6); mm.lineTo(-2, 3); mm.lineTo(0, 6); mm.lineTo(2, 3); mm.lineTo(5, 6); mm.stroke();
+    const nose = gfx(root, 'Nose', 0, 8);
+    blob(nose, '#E88A8A', () => nose.circle(0, 0, 3), ink, 0);
     const paws = gfx(root, 'Paws');
     blob(paws, fur, () => { paws.ellipse(-12, -34, 8, 5); paws.ellipse(12, -34, 8, 5); }, ink, 2);
     const wh = gfx(root, 'Whisker');
