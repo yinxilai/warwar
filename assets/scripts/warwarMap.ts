@@ -25,7 +25,12 @@ export class WarwarMap extends Component {
   onLoad() {
     for (const k of ['houseSmall1', 'castleSmall', 'grass1']) {
       resources.load('terrain/' + k + '/spriteFrame', SpriteFrame, (err, sf) => {
-        if (!err && sf) this.art[k] = sf;
+        if (!err && sf) {
+          this.art[k] = sf;
+          if (this.art['houseSmall1'] && this.art['castleSmall'] && this.art['grass1'] && this.view === 'home') {
+            this.rebuild();
+          }
+        }
       });
     }
     Save.load();
@@ -82,6 +87,22 @@ export class WarwarMap extends Component {
       const cs = cn.addComponent(Sprite);
       cs.sizeMode = Sprite.SizeMode.CUSTOM;
       cs.spriteFrame = this.art['castleSmall'];
+    }
+    // 草叶：Kenney 素材，固定错落位置
+    const grassAt: number[][] = [
+      [-300, 90, 1.3, -6], [-80, 60, 0.9, 4], [95, 130, 1.4, 8], [235, 40, 0.8, -10],
+      [-255, -320, 1.2, 5], [55, -290, 1.0, -4], [275, -240, 1.3, 9], [-40, -510, 0.9, -7],
+      [205, -530, 1.1, 3], [-315, -60, 1.0, 12], [330, 220, 0.85, -5], [-140, -180, 0.95, 6],
+    ];
+    for (const q of grassAt) {
+      const sf = this.art['grass1'];
+      if (!sf) break;
+      const gn = node2d(this.node, 'Grass', 40, 46, q[0], q[1]);
+      const gs = gn.addComponent(Sprite);
+      gs.sizeMode = Sprite.SizeMode.CUSTOM;
+      gs.spriteFrame = sf;
+      gn.setScale(q[2], q[2], 1);
+      gn.angle = q[3];
     }
     this.buildClouds();
     const k1 = this.drawKid(-250, -120, '#C98C4A', 'stick', 1);
