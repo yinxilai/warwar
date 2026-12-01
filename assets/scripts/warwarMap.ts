@@ -78,25 +78,25 @@ export class WarwarMap extends Component {
     blob(grass, '#2ECB70', () => grass.rect(-375, -667, 750, 787), '#23A75B', 0);
     // 中间的土路（连接两座城堡）
     const road = gfx(this.node, 'Road');
-    blob(road, '#C9A063', () => road.rect(-375, -458, 750, 160), '#AD7F45', 0);
+    blob(road, '#C9A063', () => road.rect(-375, -428, 750, 160), '#AD7F45', 0);
     const edge = gfx(this.node, 'RoadEdge');
     blob(edge, '#AD7F45', () => {
-      edge.rect(-375, -304, 750, 8);
-      edge.rect(-375, -462, 750, 8);
+      edge.rect(-375, -274, 750, 8);
+      edge.rect(-375, -432, 750, 8);
     }, '#8E6634', 0);
 
     // 建筑
-    const p1 = this.put('houseSmall1', -262, -356, 190, 127, 1);
+    const p1 = this.put('houseSmall1', -262, -326, 190, 127, 1);
     if (p1) p1.setScale(-1, 1, 1);
-    this.put('houseSmall1', 262, -356, 190, 127, 1);
+    this.put('houseSmall1', 262, -326, 190, 127, 1);
 
     // 头顶血条 + 数字
     const bar = (cx: number, color: string, value: number) => {
-      const bg = gfx(this.node, 'HpBarBg', cx, -258);
+      const bg = gfx(this.node, 'HpBarBg', cx, -228);
       blob(bg, '#1B2430', () => bg.roundRect(-56, -9, 112, 18, 9), '#10161E', 2);
-      const fill = gfx(this.node, 'HpBarFill', cx - 53, -258);
+      const fill = gfx(this.node, 'HpBarFill', cx - 53, -228);
       blob(fill, color, () => fill.roundRect(0, -6, 106, 12, 6), color, 0);
-      label(this.node, 'HpNum', String(value), cx, -284, 26, '#FFFFFF', true);
+      label(this.node, 'HpNum', String(value), cx, -254, 26, '#FFFFFF', true);
     };
     bar(-262, '#3DDC84', 100);
     const lvDef = LEVELS[Math.min(this.currentLevel - 1, LEVELS.length - 1)];
@@ -110,12 +110,12 @@ export class WarwarMap extends Component {
     this.put('bush2', 40, -620, 130, 65, 0.9);
     this.put('bushOrange1', 330, -160, 120, 60, 0.9);
     // 小人 + 猫
-    const k1 = this.drawKid(-130, -392, '#C98C4A', 'stick', 0.72);
-    this.floatKid(k1, -392, 0);
-    const k2 = this.drawKid(-70, -404, '#7FB069', 'none', 0.64);
-    this.floatKid(k2, -404, 1.6);
-    const cat = this.drawCat(-100, -424, 0.55);
-    this.floatKid(cat, -424, 3.1);
+    const k1 = this.drawKid(-130, -362, '#C98C4A', 'stick', 0.72);
+    this.floatKid(k1, -362, 0);
+    const k2 = this.drawKid(-70, -374, '#7FB069', 'none', 0.64);
+    this.floatKid(k2, -374, 1.6);
+    const cat = this.drawCat(-100, -394, 0.55);
+    this.floatKid(cat, -394, 3.1);
 
   }
 
