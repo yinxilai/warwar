@@ -69,7 +69,7 @@ export class WarwarMap extends Component {
     const sky = gfx(this.node, 'Sky');
     blob(sky, '#BFE9F7', () => sky.rect(-375, 40, 750, 630), '#BFE9F7', 0);
     // 远山
-    this.put('hills', 0, 150, 900, 330, 1.15);
+    this.put('hills', 0, 100, 900, 330, 1.15);
     // 草地
     const grass = gfx(this.node, 'Grass');
     blob(grass, '#7EC850', () => grass.rect(-375, -667, 750, 800), '#63AE3C', 0);
@@ -82,7 +82,7 @@ export class WarwarMap extends Component {
       edge.rect(-375, -84, 750, 8);
     }, '#8E6634', 0);
     // 太阳
-    this.put('sun', 250, 470, 120, 120);
+    this.put('sun', 250, 418, 120, 120);
     // 云
     this.buildClouds();
     // 建筑
@@ -472,9 +472,9 @@ export class WarwarMap extends Component {
       };
       drift();
     };
-    make('cloud1', -190, 480, 1.0, 9, 0);
-    make('cloud2', 140, 520, 0.8, 6, 1.5);
-    make('cloud1', 330, 450, 0.6, 12, 2.6);
+    make('cloud1', -190, 428, 1.0, 9, 0);
+    make('cloud2', 140, 462, 0.8, 6, 1.5);
+    make('cloud1', 330, 398, 0.6, 12, 2.6);
   }
 
   private navIcon(kind: string, cell: Node) {
