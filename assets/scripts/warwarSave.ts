@@ -30,6 +30,7 @@ export const Save = {
   gachaDate: '',
   gachaToday: 0,
   /** 转盘：当天已中的格子 */
+  tutorialDone: false,
   wheelDate: '',
   /** 永久格：抽到后转换，不再刷新 */
   permanentDrawn: {} as Record<string, boolean>,
@@ -76,6 +77,7 @@ export const Save = {
         this.dailyClaimed = p.dailyClaimed === true;
         this.gachaDate = typeof p.gachaDate === 'string' ? p.gachaDate : '';
         this.gachaToday = this.num(p.gachaToday);
+        this.tutorialDone = p.tutorialDone === true;
         this.wheelDate = typeof p.wheelDate === 'string' ? p.wheelDate : '';
         this.wheelDrawn = {};
         this.permanentDrawn = {};
@@ -112,6 +114,7 @@ export const Save = {
         gachaDate: this.gachaDate, gachaToday: this.gachaToday,
         companions: this.companions, items: this.items,
         wheelDate: this.wheelDate, wheelDrawn: this.wheelDrawn, permanentDrawn: this.permanentDrawn,
+        tutorialDone: this.tutorialDone,
       }));
     } catch (e) { /* ignore */ }
   },

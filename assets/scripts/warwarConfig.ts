@@ -170,11 +170,11 @@ export interface LevelDef { name: string; castleHp: number; reward: number; wave
 export const LEVELS: LevelDef[] = [
   { name: '第一次狩猎', castleHp: 12, reward: 3, waves: [
     { kinds: ['fist'], count: 2, gap: 1.2 },
-    { kinds: ['fist'], count: 3, gap: 1.0 },
+    { kinds: ['fist'], count: 3, gap: 1 },
     { kinds: ['fist'], count: 4, gap: 0.9 },
   ] },
   { name: '木棒部落', castleHp: 20, reward: 4, waves: [
-    { kinds: ['fist'], count: 3, gap: 1.0 },
+    { kinds: ['fist'], count: 3, gap: 1 },
     { kinds: ['fist', 'stick'], count: 4, gap: 0.9 },
     { kinds: ['stick'], count: 4, gap: 0.8 },
   ] },
@@ -188,10 +188,85 @@ export const LEVELS: LevelDef[] = [
     { kinds: ['stick', 'stone'], count: 6, gap: 0.75 },
     { kinds: ['stone'], count: 5, gap: 0.7 },
   ] },
-  { name: '首领之战', castleHp: 62, reward: 8, waves: [
+  { name: '首领之战', castleHp: 55, reward: 7, waves: [
     { kinds: ['stick', 'stone'], count: 6, gap: 0.7 },
     { kinds: ['stone', 'fist'], count: 8, gap: 0.65 },
     { kinds: ['stone'], count: 7, gap: 0.6 },
+  ] },
+  { name: '精英·双斧', castleHp: 70, reward: 9, waves: [
+    { kinds: ['stone'], count: 6, gap: 0.7 },
+    { kinds: ['stone', 'stick'], count: 8, gap: 0.65 },
+    { kinds: ['stone'], count: 8, gap: 0.6 },
+  ] },
+  { name: '沙地伏击', castleHp: 78, reward: 8, waves: [
+    { kinds: ['fist'], count: 8, gap: 0.6 },
+    { kinds: ['stick', 'stone'], count: 7, gap: 0.65 },
+    { kinds: ['stone'], count: 7, gap: 0.55 },
+  ] },
+  { name: '石阵', castleHp: 88, reward: 9, waves: [
+    { kinds: ['stone'], count: 7, gap: 0.6 },
+    { kinds: ['stone', 'stick'], count: 9, gap: 0.55 },
+    { kinds: ['stone'], count: 9, gap: 0.5 },
+  ] },
+  { name: '围城', castleHp: 96, reward: 9, waves: [
+    { kinds: ['stick'], count: 9, gap: 0.55 },
+    { kinds: ['stone'], count: 8, gap: 0.55 },
+    { kinds: ['stone', 'fist'], count: 10, gap: 0.5 },
+  ] },
+  { name: '精英·石潮', castleHp: 110, reward: 12, waves: [
+    { kinds: ['stone'], count: 9, gap: 0.55 },
+    { kinds: ['stone'], count: 10, gap: 0.5 },
+    { kinds: ['stone'], count: 11, gap: 0.45 },
+  ] },
+  { name: '峡谷', castleHp: 118, reward: 10, waves: [
+    { kinds: ['fist', 'stick'], count: 10, gap: 0.5 },
+    { kinds: ['stone'], count: 9, gap: 0.5 },
+    { kinds: ['stone'], count: 10, gap: 0.45 },
+  ] },
+  { name: '夜袭', castleHp: 126, reward: 10, waves: [
+    { kinds: ['stick'], count: 10, gap: 0.5 },
+    { kinds: ['stone', 'stick'], count: 11, gap: 0.45 },
+    { kinds: ['stone'], count: 11, gap: 0.45 },
+  ] },
+  { name: '石墙', castleHp: 134, reward: 11, waves: [
+    { kinds: ['stone'], count: 10, gap: 0.5 },
+    { kinds: ['stone'], count: 11, gap: 0.45 },
+    { kinds: ['stone', 'stick'], count: 12, gap: 0.4 },
+  ] },
+  { name: '精英·三连', castleHp: 150, reward: 14, waves: [
+    { kinds: ['stone'], count: 11, gap: 0.45 },
+    { kinds: ['stone'], count: 12, gap: 0.42 },
+    { kinds: ['stone'], count: 13, gap: 0.4 },
+  ] },
+  { name: '荒原', castleHp: 158, reward: 12, waves: [
+    { kinds: ['stone'], count: 12, gap: 0.42 },
+    { kinds: ['stone', 'fist'], count: 13, gap: 0.4 },
+    { kinds: ['stone'], count: 13, gap: 0.38 },
+  ] },
+  { name: '断桥', castleHp: 166, reward: 12, waves: [
+    { kinds: ['stone'], count: 12, gap: 0.4 },
+    { kinds: ['stone'], count: 13, gap: 0.38 },
+    { kinds: ['stone', 'stick'], count: 14, gap: 0.36 },
+  ] },
+  { name: '落日', castleHp: 174, reward: 13, waves: [
+    { kinds: ['stone'], count: 13, gap: 0.38 },
+    { kinds: ['stone'], count: 14, gap: 0.36 },
+    { kinds: ['stone'], count: 14, gap: 0.34 },
+  ] },
+  { name: '铁壁', castleHp: 182, reward: 13, waves: [
+    { kinds: ['stone'], count: 14, gap: 0.36 },
+    { kinds: ['stone'], count: 15, gap: 0.34 },
+    { kinds: ['stone'], count: 15, gap: 0.32 },
+  ] },
+  { name: '决战前夜', castleHp: 190, reward: 14, waves: [
+    { kinds: ['stone'], count: 15, gap: 0.34 },
+    { kinds: ['stone'], count: 16, gap: 0.32 },
+    { kinds: ['stone'], count: 16, gap: 0.3 },
+  ] },
+  { name: '首领·石王', castleHp: 230, reward: 20, waves: [
+    { kinds: ['stone'], count: 16, gap: 0.32 },
+    { kinds: ['stone'], count: 18, gap: 0.3 },
+    { kinds: ['stone'], count: 20, gap: 0.28 },
   ] },
 ];
 

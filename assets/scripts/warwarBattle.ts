@@ -1,6 +1,6 @@
 import {
   _decorator, Component, Node, Graphics, Label, UIOpacity,
-  resources, SpriteFrame, Sprite, Texture2D, Color, UITransform,
+  resources, SpriteFrame, Sprite, Texture2D, Color, UITransform, AudioClip, AudioSource,
 } from 'cc';
 import {
   COLORS, node2d, gfx, blob, label, button, toast, punch, floatText, showAd, confirmDialog, hex,
@@ -51,8 +51,46 @@ export class WarwarBattle extends Component {
   private wallBody: Graphics | null = null;
   private castleFill: Node | null = null;
   private frames: Record<string, SpriteFrame> = {};
+  private clips: Record<string, AudioClip> = {};
+  private audio: AudioSource | null = null;
+  private pool: Record<string, Node[]> = {};
+  private combo = 0;
+  private comboTimer = 0;
+  private comboLabel: Label | null = null;
+  private tutStep = 0;
+  private tutLabel: Label | null = null;
 
-  onLoad() { this.preloadSprites(); }
+  onLoad() { this.preloadSprites(); this.preloadAudio(); }
+
+  private preloadAudio() {
+    this.audio = this.node.getComponent(AudioSource) || this.node.addComponent(AudioSource);
+    for (const k of ['atk', 'hit', 'kill', 'win', 'lose']) {
+      resources.load('audio/' + k, AudioClip, (err, clip) => {
+        if (!err && clip) this.clips[k] = clip;
+      });
+    }
+  }
+
+  private sfx(name: string, vol = 1) {
+    const c = this.clips[name];
+    if (!c || !this.audio || !this.audio.isValid) return;
+    this.audio.playOneShot(c, vol);
+  }
+
+  /** 屏幕抖动 */
+  private shake(strength = 6, ticks = 9) {
+    const node = this.node;
+    if (!node || !node.isValid) return;
+    const bx = node.position.x;
+    const by = node.position.y;
+    let i = 0;
+    this.schedule(() => {
+      if (!node.isValid) return;
+      i++;
+      if (i >= ticks) { node.setPosition(bx, by, 0); return; }
+      node.setPosition(bx + (Math.random() * 2 - 1) * strength, by + (Math.random() * 2 - 1) * strength, 0);
+    }, 0.016, ticks - 1, 0);
+  }
 
   private preloadSprites() {
     for (const key of ['caveman_fist', 'caveman_stick']) {
@@ -93,6 +131,12 @@ export class WarwarBattle extends Component {
     this.refreshWall();
     this.refreshCastle();
     this.startWave();
+
+    // 第 1 关首次进入：新手引导
+    if (this.level === 1 && !Save.tutorialDone) {
+      this.tutStep = 1;
+      this.showTut('① 点击「空手勇士」出兵');
+    }
   }
 
   // ---------- 场景 ----------
@@ -228,6 +272,10 @@ export class WarwarBattle extends Component {
     up.on(Node.EventType.TOUCH_END, () => this.watchAdUpgrade(), this);
 
     this.tipLabel = label(this.node, 'Tip', '打掉敌方城堡即可通关', 0, 232, 24, COLORS.text, true);
+    this.comboLabel = label(this.node, 'Combo', '', 0, 300, 40, '#FFD166', true);
+    this.comboLabel.node.active = false;
+    this.tutLabel = label(this.node, 'Tutorial', '', 0, -330, 20, '#FFF3C4', true);
+    this.tutLabel.node.active = false;
   }
 
   private buildCard(parent: Node, kind: Kind, x: number, y: number): Node {
@@ -264,6 +312,7 @@ export class WarwarBattle extends Component {
     if (this.gold < def.cost) { toast(this, this.node, `金币不足（需要 ${def.cost}）`, 230); return; }
     this.gold -= def.cost;
     this.spawnUnit(kind, 'player', BATTLE.wallX + 74);
+    if (this.tutStep === 1) { this.tutStep = 2; this.showTut('② 士兵会自动前进攻击敌人'); }
   }
 
   /** 看广告：在场我方士兵强化 1 层；满层则回满血 */
@@ -306,15 +355,24 @@ export class WarwarBattle extends Component {
       if (o.dead || o.side !== side || !o.node || !o.node.isValid) continue;
       if (Math.abs(o.node.position.x - spawnX) < def.size * 0.7) spawnX = o.node.position.x + def.size * 0.7;
     }
-    const n = node2d(this.node, `${side}_${kind}`, def.size, def.size, spawnX, jitter);
-    this.paintUnit(n, kind, side, def.size);
+    const poolKey = side + '_' + kind;
+    let n = this.takePooled(poolKey);
+    const reused = n !== null;
+    if (!n) n = node2d(this.node, side + '_' + kind, def.size, def.size, spawnX, jitter);
+    n.active = true;
+    n.setScale(1, 1, 1);
+    n.setPosition(spawnX, jitter, 0);
 
-    const barY = def.size / 2 + 12;
-    const hpBg = gfx(n, 'HpBg', 0, barY);
-    blob(hpBg, '#1B2430', () => hpBg.roundRect(-def.size / 2, -4, def.size, 8, 4), COLORS.ink, 3);
-    const hpFill = gfx(n, 'HpFill', -def.size / 2, barY);
-    const hc = side === 'player' ? COLORS.hpGood : COLORS.hpBad;
-    blob(hpFill, hc, () => hpFill.roundRect(0, -3, def.size, 6, 3), hc, 0);
+    if (!reused) {
+      this.paintUnit(n, kind, side, def.size);
+      const barY = def.size / 2 + 12;
+      const hpBg = gfx(n, 'HpBg', 0, barY);
+      blob(hpBg, '#1B2430', () => hpBg.roundRect(-def.size / 2, -4, def.size, 8, 4), COLORS.ink, 3);
+      const hpFill = gfx(n, 'HpFill', -def.size / 2, barY);
+      const hc = side === 'player' ? COLORS.hpGood : COLORS.hpBad;
+      blob(hpFill, hc, () => hpFill.roundRect(0, -3, def.size, 6, 3), hc, 0);
+    }
+    const hpFillNode = n.getChildByName('HpFill') as Node;
 
     const cfg = levelConfig(this.level);
     const metaMul = 1 + UNIT_UPGRADE.bonus * (Save.levelOf(kind) - 1);
@@ -324,7 +382,7 @@ export class WarwarBattle extends Component {
     const atk = Math.max(1, Math.round(def.atk * atkMul));
 
     const u: Unit = {
-      node: n, hpFill: hpFill.node, kind, side,
+      node: n, hpFill: hpFillNode, kind, side,
       speed: side === 'enemy' ? def.speed * BATTLE.enemySpeedFactor : def.speed * (1 + Save.petSpeed()),
       hp, maxHp: hp, atk, size: def.size, cd: 0, dead: false,
     };
@@ -378,10 +436,51 @@ export class WarwarBattle extends Component {
     u.hpFill.setScale(Math.max(0, Math.min(1, u.hp / Math.max(1, u.maxHp))), 1, 1);
   }
 
+  private showTut(text: string) {
+    if (!this.tutLabel || !this.tutLabel.isValid) return;
+    this.tutLabel.node.active = true;
+    this.tutLabel.string = text;
+  }
+
+  private finishTut() {
+    this.tutStep = 0;
+    if (this.tutLabel && this.tutLabel.isValid) this.tutLabel.node.active = false;
+    Save.tutorialDone = true;
+    Save.persist();
+  }
+
+  private addCombo() {
+    this.combo++;
+    this.comboTimer = 3;
+    if (!this.comboLabel || !this.comboLabel.isValid) return;
+    if (this.combo >= 2) {
+      this.comboLabel.node.active = true;
+      this.comboLabel.string = 'x' + this.combo + ' 连击';
+    }
+  }
+
+  private takePooled(key: string): Node | null {
+    const arr = this.pool[key];
+    if (!arr) return null;
+    while (arr.length > 0) {
+      const n = arr.pop();
+      if (n && n.isValid) return n;
+    }
+    return null;
+  }
+
   private removeUnit(u: Unit) {
     if (u.dead) return;
     u.dead = true;
-    if (u.node && u.node.isValid) u.node.destroy();
+    if (!u.node || !u.node.isValid) return;
+    const key = u.side + '_' + u.kind;
+    const arr = this.pool[key] || (this.pool[key] = []);
+    if (arr.length < 40) {
+      u.node.active = false;
+      arr.push(u.node);
+    } else {
+      u.node.destroy();
+    }
   }
 
   // ---------- 暂停 / 退出 ----------
@@ -492,11 +591,20 @@ export class WarwarBattle extends Component {
       if (this.state !== 'playing') return;
     }
 
+    if (this.comboTimer > 0) {
+      this.comboTimer -= step;
+      if (this.comboTimer <= 0) {
+        this.combo = 0;
+        if (this.comboLabel && this.comboLabel.isValid) this.comboLabel.node.active = false;
+      }
+    }
+
     this.units = this.units.filter(u => !u.dead);
     this.refreshUi();
   }
 
   private hit(from: Unit, target: Unit) {
+    this.sfx(from.side === 'player' ? 'atk' : 'hit', 0.45);
     target.hp -= from.atk;
     this.refreshHpBar(target);
     punch(this, target.node);
@@ -507,6 +615,9 @@ export class WarwarBattle extends Component {
       if (from.side === 'player') {
         this.gold = Math.min(99999, this.gold + BATTLE.goldPerKill);
         Save.addDailyKill(1);
+        this.sfx('kill', 0.6);
+        this.addCombo();
+        if (this.tutStep === 2) { this.tutStep = 3; this.showTut('③ 打掉敌方城堡就通关'); }
         floatText(this, this.node, `+${BATTLE.goldPerKill}`, target.node.position.x, 60, COLORS.gold, 16);
       }
     }
@@ -516,6 +627,9 @@ export class WarwarBattle extends Component {
     if (this.castleHp <= 0) return;
     this.castleHp = Math.max(0, this.castleHp - u.atk);
     this.refreshCastle();
+    this.sfx('hit', 0.5);
+    this.shake(4);
+    if (this.tutStep === 3) this.finishTut();
     punch(this, this.node.getChildByName('Castle')!);
     if (this.castleHp <= 0) this.win();
   }
@@ -524,6 +638,8 @@ export class WarwarBattle extends Component {
     if (this.state !== 'playing') return;
     this.wallHp = Math.max(0, this.wallHp - n);
     this.refreshWall();
+    this.sfx('hit', 0.7);
+    this.shake(7);
     this.tip('城堡受损！', COLORS.bad);
     if (this.wallHp <= 0) this.onWallBroken();
   }
@@ -532,6 +648,7 @@ export class WarwarBattle extends Component {
   private win() {
     if (this.state === 'win' || this.state === 'lose') return;
     this.state = 'win';
+    this.sfx('win', 0.8);
     this.diamondEarned = levelDef(this.level).reward
       + Math.floor(this.gold / CONVERT.goldPerDiamond);
     this.showResult(true);
@@ -561,6 +678,7 @@ export class WarwarBattle extends Component {
   private lose() {
     if (this.state === 'lose') return;
     this.state = 'lose';
+    this.sfx('lose', 0.8);
     this.diamondEarned = 0;
     this.showResult(false);
   }
@@ -590,8 +708,9 @@ export class WarwarBattle extends Component {
           sg.lineTo(-26, 4); sg.lineTo(-7, 6); sg.close();
         }, COLORS.ink, 3);
       }
-      label(panel, 'R', `钻石 +${this.diamondEarned}`, 0, 30, 26, COLORS.diamond, true);
-      button(panel, 'Triple', 0, -50, 460, 76, '看广告 · 奖励 ×3', '#8A5C1B', COLORS.ink, 22,
+      label(panel, 'R', `钻石 +${this.diamondEarned}`, 0, 40, 28, COLORS.diamond, true);
+      label(panel, 'R2', `看广告可拿 ${this.diamondEarned * 3} 钻石`, 0, 8, 16, '#B8C6D4');
+      button(panel, 'Triple', 0, -56, 470, 92, '看广告 · 钻石 ×3', '#E8A33D', '#7A5216', 26,
         () => this.watchTriple(mask), this);
       button(panel, 'Back', 0, -146, 460, 76, '回到地图', '#2E7D5B', COLORS.ink, 22,
         () => this.finish(true, stars), this);
