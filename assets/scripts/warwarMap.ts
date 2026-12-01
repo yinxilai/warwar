@@ -223,7 +223,7 @@ export class WarwarMap extends Component {
       const cg = cell.addComponent(Graphics);
       const active = (it.key === 'home' && this.view === 'home') || (it.key === 'ladder' && this.view === 'ladder');
       if (it.key === 'lucky') {
-        blob(cg, COLORS.navActive, () => cg.roundRect(-62, -68, 124, 156, 14), COLORS.ink, 4);
+        blob(cg, COLORS.navActive, () => cg.roundRect(-66, -64, 132, 128, 12), COLORS.ink, 3);
         const sw = gfx(cell, 'Sw', 0, 20);
         sw.lineWidth = 7; sw.strokeColor = hex('#E8EEF5');
         sw.moveTo(-18, -16); sw.lineTo(18, 20); sw.stroke();
@@ -246,7 +246,7 @@ export class WarwarMap extends Component {
   // ==================== 悬浮球广告 ====================
   private chestPulse: Node | null = null;
   private buildFloating() {
-    const box = node2d(this.node, 'FloatingBall', 140, 140, -262, -584);
+    const box = node2d(this.node, 'FloatingBall', 130, 130, -290, -452);
     const g = box.addComponent(Graphics);
     blob(g, '#B8862B', () => g.roundRect(-52, -40, 104, 80, 12), COLORS.ink, 5);
     blob(g, '#F5C542', () => g.rect(-52, -4, 104, 12), COLORS.ink, 3);
