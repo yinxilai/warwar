@@ -32,7 +32,7 @@ export class WarwarMap extends Component {
   private rebuild() {
     this.node.destroyAllChildren();
     const bg = gfx(this.node, 'BG');
-    blob(bg, COLORS.grass, () => bg.rect(-375, -667, 750, 1334), COLORS.grass, 0);
+    blob(bg, '#E9CE93', () => bg.rect(-375, -667, 750, 1334), '#D9BC7F', 0);
     if (this.view === 'home') this.buildHome();
     else this.buildLadder();
     this.buildTopBar();
@@ -70,6 +70,10 @@ export class WarwarMap extends Component {
     this.floatKid(k1, -120, 0);
     const k2 = this.drawKid(-170, -140, '#7FB069', 'none', 0.85);
     this.floatKid(k2, -140, 1.6);
+    const cat = this.drawCat(-206, -172, 0.8);
+    this.floatKid(cat, -172, 3.1);
+    const tufts: number[][] = [[-300, 120, 1.1], [-80, 90, 0.8], [90, 160, 1.2], [240, 60, 0.7], [-250, -330, 1], [60, -300, 0.9], [280, -250, 1.1], [-40, -520, 0.8], [210, -540, 1], [-320, -40, 0.9]];
+    for (const t of tufts) this.tuft(t[0], t[1], t[2]);
     this.tree(-120, 300, 0.8);
     this.tree(150, 340, 0.65);
 
@@ -498,100 +502,25 @@ export class WarwarMap extends Component {
   }
 
   private buildClouds() {
-    const a = gfx(this.node, 'CloudA', -200, 470);
-    blob(a, '#FFFFFF', () => { a.circle(-24, 0, 22); a.circle(0, 6, 28); a.circle(24, 0, 20); }, '#DDEBF5', 3);
-    const b = gfx(this.node, 'CloudB', 160, 520);
-    blob(b, '#FFFFFF', () => { b.circle(-18, 0, 18); b.circle(0, 5, 22); b.circle(18, 0, 16); }, '#DDEBF5', 3);
-    const drift = () => {
-      if (!a.node.isValid) return;
-      const t = (Date.now() / 1000) % 30;
-      a.node.setPosition(-200 + t * 18, 470, 0);
-      b.node.setPosition(160 - t * 12, 520, 0);
-      this.scheduleOnce(drift, 0.06);
+    const make = (x: number, y: number, sc: number, speed: number, phase: number) => {
+      const c = gfx(this.node, 'Cloud', x, y);
+      blob(c, '#FFFFFF', () => {
+        c.circle(-34 * sc, 0, 20 * sc);
+        c.circle(-14 * sc, 8 * sc, 26 * sc);
+        c.circle(10 * sc, 6 * sc, 24 * sc);
+        c.circle(30 * sc, -2 * sc, 18 * sc);
+      }, '#DCE9F2', 3);
+      const drift = () => {
+        if (!c.node.isValid) return;
+        const tt = (Date.now() / 1000) % 40;
+        c.node.setPosition(x + tt * speed, y + Math.sin(Date.now() / 900 + phase) * 6, 0);
+        this.scheduleOnce(drift, 0.06);
+      };
+      drift();
     };
-    drift();
-  }
-
-  /** 可爱小人：大头、大眼、腮红、微笑 */
-  private drawKid(x: number, y: number, tunic: string, weapon: string, scale = 1) {
-    const root = node2d(this.node, 'Kid', 140, 160, x, y);
-    root.setScale(scale, scale, 1);
-    const skin = '#F7CFA8';
-    const ink = COLORS.ink;
-
-    // 影子
-    const sh = gfx(root, 'Shadow');
-    blob(sh, '#000000', () => sh.ellipse(0, -46, 30, 8), '#000000', 0);
-    sh.node.addComponent(UIOpacity).opacity = 40;
-
-    // 腿
-    const legs = gfx(root, 'Legs');
-    blob(legs, skin, () => {
-      legs.roundRect(-14, -46, 11, 22, 5);
-      legs.roundRect(3, -46, 11, 22, 5);
-    }, ink, 3);
-
-    // 身体
-    const body = gfx(root, 'Body');
-    blob(body, tunic, () => body.roundRect(-22, -24, 44, 44, 14), ink, 4);
-
-    // 手
-    const arms = gfx(root, 'Arms');
-    blob(arms, skin, () => {
-      arms.circle(-24, -6, 7);
-      arms.circle(24, -6, 7);
-    }, ink, 3);
-
-    // 头
-    const head = gfx(root, 'Head', 0, 30);
-    blob(head, skin, () => head.circle(0, 0, 28), ink, 4);
-
-    // 头发（三撮）
-    const hair = gfx(root, 'Hair', 0, 30);
-    blob(hair, '#3A2A1A', () => {
-      hair.circle(-10, 22, 8);
-      hair.circle(0, 26, 9);
-      hair.circle(11, 21, 7);
-    }, ink, 2);
-
-    // 眼睛
-    const eye = gfx(root, 'Eyes', 0, 32);
-    blob(eye, '#2B2418', () => { eye.circle(-10, 0, 5); eye.circle(10, 0, 5); }, '#2B2418', 0);
-    const spark = gfx(root, 'Spark', 0, 32);
-    blob(spark, '#FFFFFF', () => { spark.circle(-11, 2, 2); spark.circle(9, 2, 2); }, '#FFFFFF', 0);
-
-    // 腮红
-    const cheek = gfx(root, 'Cheek', 0, 22);
-    blob(cheek, '#F7A0A0', () => { cheek.circle(-17, 0, 5); cheek.circle(17, 0, 5); }, '#F7A0A0', 0);
-    cheek.node.addComponent(UIOpacity).opacity = 150;
-
-    // 微笑
-    const mouth = gfx(root, 'Mouth', 0, 16);
-    mouth.strokeColor = hex('#2B2418');
-    mouth.lineWidth = 3;
-    mouth.moveTo(-7, 2);
-    mouth.lineTo(0, -2);
-    mouth.lineTo(7, 2);
-    mouth.stroke();
-
-    // 武器
-    if (weapon === 'stick') {
-      const w = gfx(root, 'Stick');
-      blob(w, '#8A5A2B', () => w.rect(26, -34, 6, 62), ink, 3);
-      blob(w, '#8A5A2B', () => w.circle(29, 30, 9), ink, 3);
-    }
-
-    return root;
-  }
-
-  /** 待机浮动 */
-  private floatKid(n: Node, baseY: number, phase: number) {
-    const tick = () => {
-      if (!n || !n.isValid) return;
-      n.setPosition(n.position.x, baseY + Math.sin(Date.now() / 520 + phase) * 5, 0);
-      this.scheduleOnce(tick, 0.05);
-    };
-    tick();
+    make(-230, 470, 1.0, 10, 0);
+    make(120, 520, 0.75, 7, 1.2);
+    make(300, 430, 0.9, 12, 2.4);
   }
 
   private navIcon(kind: string, cell: Node) {
@@ -608,11 +537,87 @@ export class WarwarMap extends Component {
       blob(g, '#7FD8E8', () => g.roundRect(-2, -18, 24, 34, 5), COLORS.ink, 3);
     } else {
       blob(g, ink, () => g.roundRect(-18, -8, 34, 20, 4), COLORS.ink, 3);
-      const w1 = gfx(cell, 'nw1', -8, 36);
-      blob(w1, ink, () => w1.circle(0, 0, 5), COLORS.ink, 3);
-      const w2 = gfx(cell, 'nw2', 10, 36);
-      blob(w2, ink, () => w2.circle(0, 0, 5), COLORS.ink, 3);
     }
+  }
+
+  private tuft(x: number, y: number, sc: number) {
+    const g = gfx(this.node, 'Tuft', x, y);
+    g.strokeColor = hex('#8FA63C'); g.lineWidth = 3;
+    g.moveTo(-7 * sc, 0); g.lineTo(-9 * sc, 11 * sc);
+    g.moveTo(0, 0); g.lineTo(-1 * sc, 14 * sc);
+    g.moveTo(7 * sc, 0); g.lineTo(9 * sc, 10 * sc);
+    g.stroke();
+  }
+
+  private floatKid(n: Node, baseY: number, phase: number) {
+    const tick = () => {
+      if (!n || !n.isValid) return;
+      n.setPosition(n.position.x, baseY + Math.sin(Date.now() / 520 + phase) * 5, 0);
+      this.scheduleOnce(tick, 0.05);
+    };
+    tick();
+  }
+
+  private drawKid(x: number, y: number, tunic: string, weapon: string, scale = 1) {
+    const root = node2d(this.node, 'Kid', 140, 160, x, y);
+    root.setScale(scale, scale, 1);
+    const skin = '#F7CFA8';
+    const ink = COLORS.ink;
+    const sh = gfx(root, 'Shadow');
+    blob(sh, '#000000', () => sh.ellipse(0, -46, 30, 8), '#000000', 0);
+    sh.node.addComponent(UIOpacity).opacity = 40;
+    const legs = gfx(root, 'Legs');
+    blob(legs, skin, () => { legs.roundRect(-14, -46, 11, 22, 5); legs.roundRect(3, -46, 11, 22, 5); }, ink, 3);
+    const body = gfx(root, 'Body');
+    blob(body, tunic, () => body.roundRect(-22, -24, 44, 44, 14), ink, 4);
+    const head = gfx(root, 'Head', 0, 30);
+    blob(head, skin, () => head.circle(0, 0, 28), ink, 4);
+    const hair = gfx(root, 'Hair', 0, 30);
+    blob(hair, '#3A2A1A', () => { hair.circle(-10, 22, 8); hair.circle(0, 26, 9); hair.circle(11, 21, 7); }, ink, 2);
+    const eye = gfx(root, 'Eyes', 0, 32);
+    blob(eye, '#2B2418', () => { eye.circle(-10, 0, 5); eye.circle(10, 0, 5); }, '#2B2418', 0);
+    const spark = gfx(root, 'Spark', 0, 32);
+    blob(spark, '#FFFFFF', () => { spark.circle(-11, 2, 2); spark.circle(9, 2, 2); }, '#FFFFFF', 0);
+    const cheek = gfx(root, 'Cheek', 0, 22);
+    blob(cheek, '#F7A0A0', () => { cheek.circle(-17, 0, 5); cheek.circle(17, 0, 5); }, '#F7A0A0', 0);
+    cheek.node.addComponent(UIOpacity).opacity = 150;
+    const mouth = gfx(root, 'Mouth', 0, 16);
+    mouth.strokeColor = hex('#2B2418'); mouth.lineWidth = 3;
+    mouth.moveTo(-7, 2); mouth.lineTo(0, -2); mouth.lineTo(7, 2); mouth.stroke();
+    if (weapon === 'stick') {
+      const w = gfx(root, 'Stick');
+      blob(w, '#8A5A2B', () => w.rect(26, -34, 6, 62), ink, 3);
+      blob(w, '#8A5A2B', () => w.circle(29, 30, 9), ink, 3);
+    }
+    return root;
+  }
+
+  private drawCat(x: number, y: number, sc = 1) {
+    const root = node2d(this.node, 'Cat', 120, 130, x, y);
+    root.setScale(sc, sc, 1);
+    const fur = '#F2B366';
+    const ink = COLORS.ink;
+    const sh = gfx(root, 'Shadow');
+    blob(sh, '#000000', () => sh.ellipse(0, -40, 26, 7), '#000000', 0);
+    sh.node.addComponent(UIOpacity).opacity = 40;
+    const tail = gfx(root, 'Tail');
+    tail.strokeColor = hex(fur); tail.lineWidth = 8;
+    tail.moveTo(22, -20); tail.lineTo(40, -4); tail.lineTo(34, 14); tail.stroke();
+    const body = gfx(root, 'Body');
+    blob(body, fur, () => body.roundRect(-24, -34, 48, 40, 18), ink, 4);
+    const head = gfx(root, 'Head', 0, 16);
+    blob(head, fur, () => head.circle(0, 0, 26), ink, 4);
+    const ears = gfx(root, 'Ears', 0, 16);
+    blob(ears, fur, () => { ears.moveTo(-22, 12); ears.lineTo(-14, 32); ears.lineTo(-4, 18); ears.close(); ears.moveTo(22, 12); ears.lineTo(14, 32); ears.lineTo(4, 18); ears.close(); }, ink, 3);
+    const eyes = gfx(root, 'Eyes', 0, 18);
+    blob(eyes, '#2B2418', () => { eyes.circle(-9, 0, 4); eyes.circle(9, 0, 4); }, '#2B2418', 0);
+    const nose = gfx(root, 'Nose', 0, 8);
+    blob(nose, '#E88A8A', () => nose.circle(0, 0, 3), ink, 0);
+    const wh = gfx(root, 'Whisker');
+    wh.strokeColor = hex('#8A6F45'); wh.lineWidth = 2;
+    wh.moveTo(-12, 10); wh.lineTo(-26, 12); wh.moveTo(-12, 4); wh.lineTo(-26, 2);
+    wh.moveTo(12, 10); wh.lineTo(26, 12); wh.moveTo(12, 4); wh.lineTo(26, 2); wh.stroke();
+    return root;
   }
 
   private tree(x: number, y: number, s: number) {
