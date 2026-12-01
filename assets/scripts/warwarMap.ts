@@ -106,10 +106,35 @@ export class WarwarMap extends Component {
       g.fill();
     };
 
-    const roadEdge = gfx(this.node, 'RoadEdge');
-    buildRoad(roadEdge, 5, '#A2764A');
     const road = gfx(this.node, 'Road');
     buildRoad(road, 0, '#D9B478');
+
+    // 上边界双线（下边界无描边）
+    const strokeTop = (g: Graphics, color: string, w: number, lift: number) => {
+      g.strokeColor = hex(color);
+      g.lineWidth = w;
+      const N = 28;
+      for (let i = 0; i <= N; i++) {
+        const t = i / N;
+        const p0 = rAt(Math.max(0, t - 0.004));
+        const p1 = rAt(Math.min(1, t + 0.004));
+        const dx = p1.x - p0.x;
+        const dy = p1.y - p0.y;
+        const len = Math.sqrt(dx * dx + dy * dy) || 1;
+        const nx = -dy / len;
+        const ny = dx / len;
+        const hw = 78 + Math.sin(t * 9.3) * 7 + Math.sin(t * 4.1 + 1.2) * 5;
+        const c = rAt(t);
+        const x = c.x + nx * hw;
+        const y = c.y + ny * hw + lift;
+        if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      }
+      g.stroke();
+    };
+    const topLine = gfx(this.node, 'RoadTopLine');
+    strokeTop(topLine, '#8E6634', 8, 0);
+    const topHi = gfx(this.node, 'RoadTopHi');
+    strokeTop(topHi, '#EBCB9B', 3, 7);
 
     // 路面脏污（让土路不那么平）
     const dirt = gfx(this.node, 'Dirt');
