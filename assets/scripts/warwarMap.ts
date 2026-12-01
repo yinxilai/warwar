@@ -84,6 +84,38 @@ export class WarwarMap extends Component {
     road.bezierCurveTo(-90, -230, 70, 0, 262, 0);
     road.stroke();
 
+    // 道路边缘：草叶压住路面，形成自然过渡
+    const fringe = gfx(this.node, 'RoadFringe');
+    fringe.fillColor = hex('#25B573');
+    const P0 = { x: -262, y: -230 }, P1 = { x: -90, y: -230 }, P2 = { x: 70, y: 0 }, P3 = { x: 262, y: 0 };
+    const at = (t: number) => {
+      const u = 1 - t;
+      return {
+        x: u * u * u * P0.x + 3 * u * u * t * P1.x + 3 * u * t * t * P2.x + t * t * t * P3.x,
+        y: u * u * u * P0.y + 3 * u * u * t * P1.y + 3 * u * t * t * P2.y + t * t * t * P3.y,
+      };
+    };
+    for (let i = 0; i <= 20; i++) {
+      const t = i / 20;
+      const p0 = at(Math.max(0, t - 0.01));
+      const p1 = at(Math.min(1, t + 0.01));
+      const dx = p1.x - p0.x;
+      const dy = p1.y - p0.y;
+      const len = Math.sqrt(dx * dx + dy * dy) || 1;
+      const nx = -dy / len;
+      const ny = dx / len;
+      const h = 8 + ((i * 37) % 9);
+      for (const side of [-1, 1]) {
+        const cx = at(t).x + nx * 72 * side;
+        const cy = at(t).y + ny * 72 * side;
+        fringe.moveTo(cx - 7, cy);
+        fringe.lineTo(cx + 7, cy);
+        fringe.lineTo(cx, cy - h * side);
+        fringe.close();
+      }
+    }
+    fringe.fill();
+
     // 建筑
     const p1 = this.put('houseSmall1', -262, -230, 190, 127, 1);
     if (p1) p1.setScale(-1, 1, 1);
