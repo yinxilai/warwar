@@ -80,22 +80,20 @@ export class WarwarMap extends Component {
     const roadEdge = gfx(this.node, 'RoadEdge');
     roadEdge.lineWidth = 168;
     roadEdge.strokeColor = hex('#8E6634');
-    roadEdge.moveTo(-262, -326);
-    roadEdge.bezierCurveTo(-120, -330, -70, -140, 0, -168);
-    roadEdge.bezierCurveTo(80, -196, 140, -96, 262, -96);
+    roadEdge.moveTo(-262, -300);
+    roadEdge.bezierCurveTo(-90, -300, 70, -70, 262, -70);
     roadEdge.stroke();
     const road = gfx(this.node, 'Road');
     road.lineWidth = 150;
     road.strokeColor = hex('#C9A063');
-    road.moveTo(-262, -326);
-    road.bezierCurveTo(-120, -330, -70, -140, 0, -168);
-    road.bezierCurveTo(80, -196, 140, -96, 262, -96);
+    road.moveTo(-262, -300);
+    road.bezierCurveTo(-90, -300, 70, -70, 262, -70);
     road.stroke();
 
     // 建筑
-    const p1 = this.put('houseSmall1', -262, -326, 190, 127, 1);
+    const p1 = this.put('houseSmall1', -262, -300, 190, 127, 1);
     if (p1) p1.setScale(-1, 1, 1);
-    this.put('houseSmall1', 262, -96, 190, 127, 1);
+    this.put('houseSmall1', 262, -70, 190, 127, 1);
 
     // 头顶血条 + 数字
     const bar = (cx: number, cy: number, color: string, value: number) => {
@@ -105,18 +103,18 @@ export class WarwarMap extends Component {
       blob(fill, color, () => fill.roundRect(0, -6, 106, 12, 6), color, 0);
       label(this.node, 'HpNum', String(value), cx, cy - 26, 26, '#FFFFFF', true);
     };
-    bar(-262, -228, '#3DDC84', 100);
+    bar(-262, -202, '#3DDC84', 100);
     const lvDef = LEVELS[Math.min(this.currentLevel - 1, LEVELS.length - 1)];
-    bar(262, -40, '#E05B5B', lvDef ? lvDef.castleHp * 100 : 500);
+    bar(262, -14, '#E05B5B', lvDef ? lvDef.castleHp * 100 : 500);
     // 植被
 
     // 小人 + 猫
-    const k1 = this.drawKid(-130, -362, '#C98C4A', 'stick', 0.72);
-    this.floatKid(k1, -362, 0);
-    const k2 = this.drawKid(-70, -374, '#7FB069', 'none', 0.64);
-    this.floatKid(k2, -374, 1.6);
-    const cat = this.drawCat(-100, -394, 0.55);
-    this.floatKid(cat, -394, 3.1);
+    const k1 = this.drawKid(-130, -336, '#C98C4A', 'stick', 0.72);
+    this.floatKid(k1, -336, 0);
+    const k2 = this.drawKid(-70, -348, '#7FB069', 'none', 0.64);
+    this.floatKid(k2, -348, 1.6);
+    const cat = this.drawCat(-100, -368, 0.55);
+    this.floatKid(cat, -368, 3.1);
 
   }
 
