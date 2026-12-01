@@ -23,7 +23,7 @@ export class WarwarMap extends Component {
   private battle: WarwarBattle | null = null;
 
   onLoad() {
-    for (const k of ['houseSmall1', 'castleSmall', 'sun', 'cloud1', 'cloud2', 'treePine', 'treeSmall_green1', 'bush1', 'bush2', 'bushOrange1', 'hills', 'tile_coin', 'tile_gem']) {
+    for (const k of ['houseSmall1', 'castleSmall', 'sun', 'cloud1', 'cloud2', 'treePine', 'treeSmall_green1', 'bush1', 'bush2', 'bushOrange1', 'hills', 'tile_coin', 'tile_gem', 'castleWall', 'tileStone']) {
       resources.load('home/' + k + '/spriteFrame', SpriteFrame, (err, sf) => {
         if (!err && sf) {
           this.art[k] = sf;
@@ -70,37 +70,40 @@ export class WarwarMap extends Component {
     blob(sky, '#BFE9F7', () => sky.rect(-375, 40, 750, 630), '#BFE9F7', 0);
     // 远山
     this.put('hills', 0, 100, 900, 330, 1.15);
-    // 草地
+    // 草地（深绿）
     const grass = gfx(this.node, 'Grass');
-    blob(grass, '#7EC850', () => grass.rect(-375, -667, 750, 800), '#63AE3C', 0);
+    blob(grass, '#3F8F3A', () => grass.rect(-375, -667, 750, 600), '#357A31', 0);
     // 中间的土路（连接两座城堡）
     const road = gfx(this.node, 'Road');
-    blob(road, '#C9A063', () => road.rect(-375, -80, 750, 160), '#AD7F45', 0);
+    blob(road, '#C9A063', () => road.rect(-375, -440, 750, 160), '#AD7F45', 0);
     const edge = gfx(this.node, 'RoadEdge');
     blob(edge, '#AD7F45', () => {
-      edge.rect(-375, 74, 750, 8);
-      edge.rect(-375, -84, 750, 8);
+      edge.rect(-375, -286, 750, 8);
+      edge.rect(-375, -444, 750, 8);
     }, '#8E6634', 0);
     // 太阳
     this.put('sun', 250, 418, 120, 120);
     // 云
     this.buildClouds();
     // 建筑
-    this.put('houseSmall1', -265, -6, 200, 133);
-    this.put('castleSmall', 275, 2, 250, 197);
+    const p1 = this.put('castleWall', -258, -352, 210, 210, 1);
+    if (p1) p1.setScale(-1, 1, 1);
+    this.put('castleWall', 268, -352, 210, 210, 1);
     // 植被
-    this.put('treePine', -335, 40, 130, 312, 0.85);
-    this.put('treeSmall_green1', 130, -260, 100, 100, 1.1);
-    this.put('bush1', -120, 30, 140, 70, 1);
-    this.put('bush2', 60, -190, 130, 65, 0.9);
-    this.put('bushOrange1', 330, -230, 120, 60, 0.9);
+    this.put('treePine', -330, -200, 130, 300, 0.8);
+    this.put('tileStone', -60, -230, 90, 120, 0.8);
+    this.put('tileStone', 60, -560, 80, 110, 0.7);
+    this.put('treeSmall_green1', 150, -610, 100, 100, 1.1);
+    this.put('bush1', -150, -140, 140, 70, 1);
+    this.put('bush2', 40, -620, 130, 65, 0.9);
+    this.put('bushOrange1', 330, -160, 120, 60, 0.9);
     // 小人 + 猫
-    const k1 = this.drawKid(-150, -54, '#C98C4A', 'stick', 1);
-    this.floatKid(k1, -54, 0);
-    const k2 = this.drawKid(-70, -74, '#7FB069', 'none', 0.85);
-    this.floatKid(k2, -74, 1.6);
-    const cat = this.drawCat(-108, -104, 0.75);
-    this.floatKid(cat, -104, 3.1);
+    const k1 = this.drawKid(-140, -392, '#C98C4A', 'stick', 1.05);
+    this.floatKid(k1, -392, 0);
+    const k2 = this.drawKid(-62, -410, '#7FB069', 'none', 0.9);
+    this.floatKid(k2, -410, 1.6);
+    const cat = this.drawCat(-100, -438, 0.78);
+    this.floatKid(cat, -438, 3.1);
 
     // 关卡切换
     const left = node2d(this.node, 'Left', 70, 80, -240, -400);
@@ -258,7 +261,7 @@ export class WarwarMap extends Component {
   // ==================== 悬浮球广告 ====================
   private chestPulse: Node | null = null;
   private buildFloating() {
-    const box = node2d(this.node, 'FloatingBall', 140, 140, 300, -300);
+    const box = node2d(this.node, 'FloatingBall', 140, 140, -262, -584);
     const g = box.addComponent(Graphics);
     blob(g, '#B8862B', () => g.roundRect(-52, -40, 104, 80, 12), COLORS.ink, 5);
     blob(g, '#F5C542', () => g.rect(-52, -4, 104, 12), COLORS.ink, 3);
