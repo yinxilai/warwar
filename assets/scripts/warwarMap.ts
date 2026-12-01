@@ -168,24 +168,10 @@ export class WarwarMap extends Component {
     strokeBottom(shBot, '#6E4E28', 26);
     shBot.node.addComponent(UIOpacity).opacity = 45;
 
-    // 景物（带深绿投影，制造草地质感）
-    const prop = (key: string, x: number, y: number, w: number, h: number, sc: number, shW: number) => {
-      const sh = gfx(this.node, 'PropShadow', x, y);
-      blob(sh, '#0A9A57', () => sh.ellipse(0, 0, shW, shW * 0.22), '#0A9A57', 0);
-      sh.node.addComponent(UIOpacity).opacity = 60;
-      this.put(key, x, y + h * 0.42, w, h, sc);
-    };
-    prop('treeSmall_green1', -250, 210, 120, 120, 1, 52);
-    prop('treeSmall_green1', 120, 170, 120, 120, 1, 52);
-    prop('bush1', 30, -60, 130, 65, 1, 46);
-    prop('tileStone', -120, 120, 80, 110, 0.8, 34);
-    prop('treePine', 320, 150, 140, 320, 0.8, 56);
-    prop('bush2', -200, -420, 130, 65, 0.9, 46);
-
     // 建筑
-    const p1 = this.put('houseSmall1', -262, -214, 190, 127, 1);
+    const p1 = this.put('houseSmall1', -262, -230, 190, 127, 1);
     if (p1) p1.setScale(-1, 1, 1);
-    this.put('houseSmall1', 262, 16, 190, 127, 1);
+    this.put('houseSmall1', 262, 0, 190, 127, 1);
     for (const hx of [-262, 262]) {
       const sh = gfx(this.node, 'HouseShadow', hx, hx < 0 ? -296 : -66);
       blob(sh, '#000000', () => sh.ellipse(0, 0, 96, 14), '#000000', 0);
