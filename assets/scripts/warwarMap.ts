@@ -169,8 +169,8 @@ export class WarwarMap extends Component {
     shBot.node.addComponent(UIOpacity).opacity = 45;
 
     // 建筑
-    this.drawCastle(-262, -232, '#E05B5B');
-    this.drawCastle(262, 0, '#6B3FA0');
+    this.drawCastle(-320, -232, '#E05B5B');
+    this.drawCastle(320, 0, '#6B3FA0');
 
     // 头顶血条 + 数字
     const bar = (cx: number, cy: number, color: string, value: number) => {
