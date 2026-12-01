@@ -71,50 +71,53 @@ export class WarwarMap extends Component {
     const gnd = gfx(this.node, 'Ground');
     blob(gnd, '#23BF76', () => gnd.rect(-375, -502, 750, 419), '#23BF76', 0);
 
-    const roadEdge = gfx(this.node, 'RoadEdge');
-    roadEdge.lineWidth = 168;
-    roadEdge.strokeColor = hex('#8E6634');
-    roadEdge.moveTo(-262, -230);
-    roadEdge.bezierCurveTo(-90, -230, 70, 0, 262, 0);
-    roadEdge.stroke();
-    const road = gfx(this.node, 'Road');
-    road.lineWidth = 150;
-    road.strokeColor = hex('#C9A063');
-    road.moveTo(-262, -230);
-    road.bezierCurveTo(-90, -230, 70, 0, 262, 0);
-    road.stroke();
-
-    // 道路边缘：草叶压住路面，形成自然过渡
-    const fringe = gfx(this.node, 'RoadFringe');
-    fringe.fillColor = hex('#25B573');
-    const P0 = { x: -262, y: -230 }, P1 = { x: -90, y: -230 }, P2 = { x: 70, y: 0 }, P3 = { x: 262, y: 0 };
-    const at = (t: number) => {
+    // 道路：沿曲线生成宽度变化的多边形，边缘自然起伏
+    const RP0 = { x: -262, y: -230 }, RP1 = { x: -90, y: -230 }, RP2 = { x: 70, y: 0 }, RP3 = { x: 262, y: 0 };
+    const rAt = (t: number) => {
       const u = 1 - t;
       return {
-        x: u * u * u * P0.x + 3 * u * u * t * P1.x + 3 * u * t * t * P2.x + t * t * t * P3.x,
-        y: u * u * u * P0.y + 3 * u * u * t * P1.y + 3 * u * t * t * P2.y + t * t * t * P3.y,
+        x: u * u * u * RP0.x + 3 * u * u * t * RP1.x + 3 * u * t * t * RP2.x + t * t * t * RP3.x,
+        y: u * u * u * RP0.y + 3 * u * u * t * RP1.y + 3 * u * t * t * RP2.y + t * t * t * RP3.y,
       };
     };
-    for (let i = 0; i <= 20; i++) {
-      const t = i / 20;
-      const p0 = at(Math.max(0, t - 0.01));
-      const p1 = at(Math.min(1, t + 0.01));
-      const dx = p1.x - p0.x;
-      const dy = p1.y - p0.y;
-      const len = Math.sqrt(dx * dx + dy * dy) || 1;
-      const nx = -dy / len;
-      const ny = dx / len;
-      const h = 8 + ((i * 37) % 9);
-      for (const side of [-1, 1]) {
-        const cx = at(t).x + nx * 72 * side;
-        const cy = at(t).y + ny * 72 * side;
-        fringe.moveTo(cx - 7, cy);
-        fringe.lineTo(cx + 7, cy);
-        fringe.lineTo(cx, cy - h * side);
-        fringe.close();
+    const buildRoad = (g: Graphics, grow: number, color: string) => {
+      g.fillColor = hex(color);
+      const N = 28;
+      const left: any[] = [];
+      const right: any[] = [];
+      for (let i = 0; i <= N; i++) {
+        const t = i / N;
+        const p0 = rAt(Math.max(0, t - 0.004));
+        const p1 = rAt(Math.min(1, t + 0.004));
+        const dx = p1.x - p0.x;
+        const dy = p1.y - p0.y;
+        const len = Math.sqrt(dx * dx + dy * dy) || 1;
+        const nx = -dy / len;
+        const ny = dx / len;
+        const hw = 78 + Math.sin(t * 9.3) * 7 + Math.sin(t * 4.1 + 1.2) * 5 + grow;
+        const c = rAt(t);
+        left.push({ x: c.x + nx * hw, y: c.y + ny * hw });
+        right.push({ x: c.x - nx * hw, y: c.y - ny * hw });
       }
+      g.moveTo(left[0].x, left[0].y);
+      for (const q of left) g.lineTo(q.x, q.y);
+      for (let i = right.length - 1; i >= 0; i--) g.lineTo(right[i].x, right[i].y);
+      g.close();
+      g.fill();
+    };
+
+    const roadEdge = gfx(this.node, 'RoadEdge');
+    buildRoad(roadEdge, 5, '#A2764A');
+    const road = gfx(this.node, 'Road');
+    buildRoad(road, 0, '#D9B478');
+
+    // 路面脏污（让土路不那么平）
+    const dirt = gfx(this.node, 'Dirt');
+    for (const q of [[-150, -215, 26, 10], [-40, -170, 30, 12], [90, -105, 24, 9], [170, -40, 28, 11]]) {
+      dirt.fillColor = hex('#C39A62');
+      dirt.ellipse(q[0], q[1], q[2], q[3]);
+      dirt.fill();
     }
-    fringe.fill();
 
     // 建筑
     const p1 = this.put('houseSmall1', -262, -230, 190, 127, 1);
