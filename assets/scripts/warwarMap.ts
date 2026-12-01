@@ -131,10 +131,34 @@ export class WarwarMap extends Component {
       }
       g.stroke();
     };
+    const topBand = gfx(this.node, 'RoadTopBand');
+    strokeTop(topBand, '#E9CFA4', 14, 4);
+    const strokeBottom = (g: Graphics, color: string, w: number) => {
+      g.strokeColor = hex(color);
+      g.lineWidth = w;
+      const N = 28;
+      for (let i = 0; i <= N; i++) {
+        const t = i / N;
+        const p0 = rAt(Math.max(0, t - 0.004));
+        const p1 = rAt(Math.min(1, t + 0.004));
+        const dx = p1.x - p0.x;
+        const dy = p1.y - p0.y;
+        const len = Math.sqrt(dx * dx + dy * dy) || 1;
+        const nx = -dy / len;
+        const ny = dx / len;
+        const hw = 78 + Math.sin(t * 9.3) * 7 + Math.sin(t * 4.1 + 1.2) * 5;
+        const c = rAt(t);
+        const x = c.x - nx * hw;
+        const y = c.y - ny * hw;
+        if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      }
+      g.stroke();
+    };
+
     const topLine = gfx(this.node, 'RoadTopLine');
-    strokeTop(topLine, '#6B4A2A', 7, 0);
-    const topHi = gfx(this.node, 'RoadTopHi');
-    strokeTop(topHi, '#D9B478', 3, 6);
+    strokeTop(topLine, '#6B4A2A', 6, 0);
+    const botLine = gfx(this.node, 'RoadBotLine');
+    strokeBottom(botLine, '#B08A58', 4);
 
     // 建筑
     const p1 = this.put('houseSmall1', -262, -230, 190, 127, 1);
