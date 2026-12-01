@@ -77,30 +77,37 @@ export class WarwarMap extends Component {
     const grass = gfx(this.node, 'Grass');
     blob(grass, '#2ECB70', () => grass.rect(-375, -502, 750, 622), '#23A75B', 0);
     // 中间的土路（连接两座城堡）
+    const roadEdge = gfx(this.node, 'RoadEdge');
+    roadEdge.lineWidth = 168;
+    roadEdge.strokeColor = hex('#8E6634');
+    roadEdge.moveTo(-262, -326);
+    roadEdge.bezierCurveTo(-120, -330, -70, -140, 0, -168);
+    roadEdge.bezierCurveTo(80, -196, 140, -96, 262, -96);
+    roadEdge.stroke();
     const road = gfx(this.node, 'Road');
-    blob(road, '#C9A063', () => road.rect(-375, -428, 750, 160), '#AD7F45', 0);
-    const edge = gfx(this.node, 'RoadEdge');
-    blob(edge, '#AD7F45', () => {
-      edge.rect(-375, -274, 750, 8);
-      edge.rect(-375, -432, 750, 8);
-    }, '#8E6634', 0);
+    road.lineWidth = 150;
+    road.strokeColor = hex('#C9A063');
+    road.moveTo(-262, -326);
+    road.bezierCurveTo(-120, -330, -70, -140, 0, -168);
+    road.bezierCurveTo(80, -196, 140, -96, 262, -96);
+    road.stroke();
 
     // 建筑
     const p1 = this.put('houseSmall1', -262, -326, 190, 127, 1);
     if (p1) p1.setScale(-1, 1, 1);
-    this.put('houseSmall1', 262, -326, 190, 127, 1);
+    this.put('houseSmall1', 262, -96, 190, 127, 1);
 
     // 头顶血条 + 数字
-    const bar = (cx: number, color: string, value: number) => {
-      const bg = gfx(this.node, 'HpBarBg', cx, -228);
+    const bar = (cx: number, cy: number, color: string, value: number) => {
+      const bg = gfx(this.node, 'HpBarBg', cx, cy);
       blob(bg, '#1B2430', () => bg.roundRect(-56, -9, 112, 18, 9), '#10161E', 2);
-      const fill = gfx(this.node, 'HpBarFill', cx - 53, -228);
+      const fill = gfx(this.node, 'HpBarFill', cx - 53, cy);
       blob(fill, color, () => fill.roundRect(0, -6, 106, 12, 6), color, 0);
-      label(this.node, 'HpNum', String(value), cx, -254, 26, '#FFFFFF', true);
+      label(this.node, 'HpNum', String(value), cx, cy - 26, 26, '#FFFFFF', true);
     };
-    bar(-262, '#3DDC84', 100);
+    bar(-262, -228, '#3DDC84', 100);
     const lvDef = LEVELS[Math.min(this.currentLevel - 1, LEVELS.length - 1)];
-    bar(262, '#E05B5B', lvDef ? lvDef.castleHp * 100 : 500);
+    bar(262, -40, '#E05B5B', lvDef ? lvDef.castleHp * 100 : 500);
     // 植被
 
     // 小人 + 猫
