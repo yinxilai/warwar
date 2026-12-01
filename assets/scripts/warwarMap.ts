@@ -209,15 +209,15 @@ export class WarwarMap extends Component {
   }
 
   private buildTopBar() {
-    const bar = node2d(this.node, 'TopBar', 750, 104, 0, 615);
+    const bar = node2d(this.node, 'TopBar', 750, 150, 0, 592);
     const g = bar.addComponent(Graphics);
-    blob(g, '#3F4A5A', () => g.rect(-375, -52, 750, 104), '#2B333F', 0);
+    blob(g, '#3F4A5A', () => g.rect(-375, -75, 750, 150), '#2B333F', 0);
 
-    this.topIcon(bar, 'tile_coin', -292, 0, 46, '#F5C542', '#FFD65A');
-    label(bar, 'GoldV', String(Save.gold), -240, 0, 30, '#FFFFFF', true);
-    this.topIcon(bar, 'tile_gem', 236, 0, 44, '#5BC8E8', '#7FD4FF');
-    label(bar, 'GemV', String(Save.diamond), 288, 0, 30, '#FFFFFF', true);
-    label(bar, 'Level', '第 ' + this.currentLevel + ' 关', 0, 0, 30, '#FFFFFF', true);
+    this.topIcon(bar, 'tile_coin', -292, -34, 46, '#F5C542', '#FFD65A');
+    label(bar, 'GoldV', String(Save.gold), -240, -34, 30, '#FFFFFF', true);
+    this.topIcon(bar, 'tile_gem', 236, -34, 44, '#5BC8E8', '#7FD4FF');
+    label(bar, 'GemV', String(Save.diamond), 288, -34, 30, '#FFFFFF', true);
+    label(bar, 'Level', '第 ' + this.currentLevel + ' 关', 0, -30, 30, '#FFFFFF', true);
   }
 
   private buildNav() {
