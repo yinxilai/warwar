@@ -23,7 +23,7 @@ export class WarwarMap extends Component {
   private battle: WarwarBattle | null = null;
 
   onLoad() {
-    for (const k of ['houseSmall1', 'castleSmall', 'sun', 'cloud1', 'cloud2', 'treePine', 'treeSmall_green1', 'bush1', 'bush2', 'bushOrange1', 'hills']) {
+    for (const k of ['houseSmall1', 'castleSmall', 'sun', 'cloud1', 'cloud2', 'treePine', 'treeSmall_green1', 'bush1', 'bush2', 'bushOrange1', 'hills', 'tile_coin', 'tile_gem']) {
       resources.load('home/' + k + '/spriteFrame', SpriteFrame, (err, sf) => {
         if (!err && sf) {
           this.art[k] = sf;
@@ -194,28 +194,29 @@ export class WarwarMap extends Component {
   }
 
   // ==================== 顶栏 ====================
-  private buildTopBar() {
-    const bar = node2d(this.node, 'TopBar', 750, 108, 0, 612);
-    const g = bar.addComponent(Graphics);
-    blob(g, COLORS.bar, () => g.rect(-375, -54, 750, 108), COLORS.ink, 0);
+  private topIcon(key: string, x: number, y: number, size: number, fallback: string) {
+    const sf = this.art[key];
+    if (!sf) {
+      const g = gfx(this.node, 'FallbackIcon', x, y);
+      blob(g, fallback, () => g.circle(0, 0, size * 0.42), COLORS.ink, 3);
+      return;
+    }
+    const n = node2d(this.node, key, size, size, x, y);
+    const sp = n.addComponent(Sprite);
+    sp.sizeMode = Sprite.SizeMode.CUSTOM;
+    sp.spriteFrame = sf;
+  }
 
-    const mk = (x: number, cur: Currency) => {
-      const chip = node2d(bar, `Cur_${cur}`, 200, 66, x, 0);
-      const cg = chip.addComponent(Graphics);
-      blob(cg, '#232E3D', () => cg.roundRect(-100, -33, 200, 66, 14), COLORS.ink, 3);
-      const ic = gfx(chip, 'Ic', -68, 0);
-      blob(ic, cur === 'gold' ? COLORS.gold : COLORS.diamond, () => ic.circle(0, 0, 16), COLORS.ink, 3);
-      label(chip, 'V', `${cur === 'gold' ? Save.gold : Save.diamond}`, 10, 0, 24,
-        cur === 'gold' ? COLORS.gold : COLORS.diamond, true);
-      const plus = node2d(chip, 'Plus', 40, 40, 78, 0);
-      const plg = plus.addComponent(Graphics);
-      blob(plg, '#2E7D5B', () => plg.circle(0, 0, 17), COLORS.ink, 3);
-      label(plus, 'P', '+', 0, 1, 24, COLORS.text, true);
-      plus.on(Node.EventType.TOUCH_END, () => { if (debounceTap('plus_' + cur)) openGoods(this, this.node); }, this);
-    };
-    mk(-180, 'gold');
-    mk(180, 'diamond');
-    label(bar, 'Name', '第 N 关', 0, 0, 20, COLORS.textDim);
+  private buildTopBar() {
+    const bar = node2d(this.node, 'TopBar', 750, 104, 0, 612);
+    const g = bar.addComponent(Graphics);
+    blob(g, '#3F4A5A', () => g.rect(-375, -52, 750, 104), '#2B333F', 0);
+
+    this.topIcon('tile_coin', -292, 0, 46, '#F5C542');
+    label(bar, 'GoldV', String(Save.gold), -240, 0, 30, '#FFFFFF', true);
+    this.topIcon('tile_gem', 236, 0, 44, '#5BC8E8');
+    label(bar, 'GemV', String(Save.diamond), 288, 0, 30, '#FFFFFF', true);
+    label(bar, 'Level', '第 ' + this.currentLevel + ' 关', 0, 0, 30, '#FFFFFF', true);
   }
 
   private buildNav() {
