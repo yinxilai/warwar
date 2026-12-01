@@ -140,6 +140,22 @@ export class WarwarBattle extends Component {
   }
 
   // ---------- 场景 ----------
+  /** 战场道路曲线（与主页一致） */
+  private roadY(x: number): number {
+    const P0 = { x: -430, y: -230 }, P1 = { x: -130, y: -230 }, P2 = { x: 60, y: 0 }, P3 = { x: 430, y: 0 };
+    let best = -230;
+    let bestD = 1e9;
+    for (let i = 0; i <= 60; i++) {
+      const t = i / 60;
+      const u = 1 - t;
+      const px = u * u * u * P0.x + 3 * u * u * t * P1.x + 3 * u * t * t * P2.x + t * t * t * P3.x;
+      const py = u * u * u * P0.y + 3 * u * u * t * P1.y + 3 * u * t * t * P2.y + t * t * t * P3.y;
+      const d = Math.abs(px - x);
+      if (d < bestD) { bestD = d; best = py; }
+    }
+    return best;
+  }
+
   private buildStage() {
     const root = this.node;
     const sky = gfx(root, 'Sky');
@@ -361,7 +377,7 @@ export class WarwarBattle extends Component {
     if (!n) n = node2d(this.node, side + '_' + kind, def.size, def.size, spawnX, jitter);
     n.active = true;
     n.setScale(1, 1, 1);
-    n.setPosition(spawnX, jitter, 0);
+    n.setPosition(spawnX, this.roadY(spawnX), 0);
 
     if (!reused) {
       this.paintUnit(n, kind, side, def.size);
@@ -572,7 +588,7 @@ export class WarwarBattle extends Component {
       }
       const nx = Math.max(BATTLE.wallX + 60,
         Math.min(BATTLE.castleX - 62, p.x + (u.side === 'player' ? 1 : -1) * u.speed * step));
-      u.node.setPosition(nx, p.y, 0);
+      u.node.setPosition(nx, this.roadY(nx), 0);
     }
 
     const hitting: Unit[] = [];
