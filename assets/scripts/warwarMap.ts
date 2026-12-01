@@ -169,9 +169,8 @@ export class WarwarMap extends Component {
     shBot.node.addComponent(UIOpacity).opacity = 45;
 
     // 建筑
-    const p1 = this.put('castleWall', -262, -214, 165, 165, 1);
-    if (p1) p1.setScale(-1, 1, 1);
-    this.put('castleWall', 262, 16, 165, 165, 1);
+    this.drawHouse(-262, -238, '#D9665B');
+    this.drawHouse(262, -8, '#3FB8A8');
 
     // 头顶血条 + 数字
     const bar = (cx: number, cy: number, color: string, value: number) => {
@@ -566,6 +565,39 @@ export class WarwarMap extends Component {
       this.scheduleOnce(tick, 0.05);
     };
     tick();
+  }
+
+  /** 代码绘制的小房子 */
+  private drawHouse(x: number, y: number, roof: string) {
+    const root = node2d(this.node, 'House', 200, 180, x, y);
+    const ink = COLORS.ink;
+    // 地基
+    const base = gfx(root, 'Base');
+    blob(base, '#C7A97B', () => base.roundRect(-72, -70, 144, 16, 5), ink, 3);
+    // 墙
+    const wall = gfx(root, 'Wall');
+    blob(wall, '#F6E7C8', () => wall.roundRect(-60, -58, 120, 76, 6), ink, 4);
+    // 屋顶
+    const rf = gfx(root, 'Roof');
+    blob(rf, roof, () => { rf.moveTo(-82, 14); rf.lineTo(0, 80); rf.lineTo(82, 14); rf.close(); }, ink, 4);
+    // 烟囱
+    const ch = gfx(root, 'Chimney');
+    blob(ch, '#B9825A', () => ch.roundRect(34, 44, 16, 26, 3), ink, 3);
+    // 门
+    const door = gfx(root, 'Door');
+    blob(door, '#8A5A2B', () => door.roundRect(-18, -58, 36, 48, 4), ink, 3);
+    const knob = gfx(root, 'Knob');
+    blob(knob, '#F5C542', () => knob.circle(8, -36, 3), '#F5C542', 0);
+    // 窗
+    const win = gfx(root, 'Window');
+    blob(win, '#9BD9F0', () => win.roundRect(24, -26, 26, 26, 4), ink, 3);
+    const bar = gfx(root, 'WinBar');
+    bar.strokeColor = hex(ink);
+    bar.lineWidth = 2;
+    bar.moveTo(37, -26); bar.lineTo(37, 0);
+    bar.moveTo(24, -13); bar.lineTo(50, -13);
+    bar.stroke();
+    return root;
   }
 
   private drawKid(x: number, y: number, tunic: string, weapon: string, scale = 1) {
