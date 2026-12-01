@@ -48,7 +48,7 @@ export class WarwarMap extends Component {
     else this.buildLadder();
     this.buildTopBar();
     this.buildNav();
-    this.buildFloating();
+    // 宝箱已移除
   }
 
   // ==================== 主页 ====================
@@ -102,13 +102,7 @@ export class WarwarMap extends Component {
     const lvDef = LEVELS[Math.min(this.currentLevel - 1, LEVELS.length - 1)];
     bar(262, '#E05B5B', lvDef ? lvDef.castleHp * 100 : 500);
     // 植被
-    this.put('treePine', -330, -200, 130, 300, 0.8);
-    this.put('tileStone', -60, -230, 90, 120, 0.8);
-    this.put('tileStone', 60, -560, 80, 110, 0.7);
-    this.put('treeSmall_green1', 150, -610, 100, 100, 1.1);
-    this.put('bush1', -150, -140, 140, 70, 1);
-    this.put('bush2', 40, -620, 130, 65, 0.9);
-    this.put('bushOrange1', 330, -160, 120, 60, 0.9);
+
     // 小人 + 猫
     const k1 = this.drawKid(-130, -362, '#C98C4A', 'stick', 0.72);
     this.floatKid(k1, -362, 0);
