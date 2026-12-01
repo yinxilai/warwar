@@ -66,6 +66,10 @@ export class WarwarMap extends Component {
     blob(flag, '#E06B5B', () => flag.rect(3, 148, 42, 22), COLORS.ink, 4);
 
     this.buildClouds();
+    const k1 = this.drawKid(-250, -120, '#C98C4A', 'stick', 1);
+    this.floatKid(k1, -120, 0);
+    const k2 = this.drawKid(-170, -140, '#7FB069', 'none', 0.85);
+    this.floatKid(k2, -140, 1.6);
     this.tree(-120, 300, 0.8);
     this.tree(150, 340, 0.65);
 
@@ -506,6 +510,88 @@ export class WarwarMap extends Component {
       this.scheduleOnce(drift, 0.06);
     };
     drift();
+  }
+
+  /** 可爱小人：大头、大眼、腮红、微笑 */
+  private drawKid(x: number, y: number, tunic: string, weapon: string, scale = 1) {
+    const root = node2d(this.node, 'Kid', 140, 160, x, y);
+    root.setScale(scale, scale, 1);
+    const skin = '#F7CFA8';
+    const ink = COLORS.ink;
+
+    // 影子
+    const sh = gfx(root, 'Shadow');
+    blob(sh, '#000000', () => sh.ellipse(0, -46, 30, 8), '#000000', 0);
+    sh.node.addComponent(UIOpacity).opacity = 40;
+
+    // 腿
+    const legs = gfx(root, 'Legs');
+    blob(legs, skin, () => {
+      legs.roundRect(-14, -46, 11, 22, 5);
+      legs.roundRect(3, -46, 11, 22, 5);
+    }, ink, 3);
+
+    // 身体
+    const body = gfx(root, 'Body');
+    blob(body, tunic, () => body.roundRect(-22, -24, 44, 44, 14), ink, 4);
+
+    // 手
+    const arms = gfx(root, 'Arms');
+    blob(arms, skin, () => {
+      arms.circle(-24, -6, 7);
+      arms.circle(24, -6, 7);
+    }, ink, 3);
+
+    // 头
+    const head = gfx(root, 'Head', 0, 30);
+    blob(head, skin, () => head.circle(0, 0, 28), ink, 4);
+
+    // 头发（三撮）
+    const hair = gfx(root, 'Hair', 0, 30);
+    blob(hair, '#3A2A1A', () => {
+      hair.circle(-10, 22, 8);
+      hair.circle(0, 26, 9);
+      hair.circle(11, 21, 7);
+    }, ink, 2);
+
+    // 眼睛
+    const eye = gfx(root, 'Eyes', 0, 32);
+    blob(eye, '#2B2418', () => { eye.circle(-10, 0, 5); eye.circle(10, 0, 5); }, '#2B2418', 0);
+    const spark = gfx(root, 'Spark', 0, 32);
+    blob(spark, '#FFFFFF', () => { spark.circle(-11, 2, 2); spark.circle(9, 2, 2); }, '#FFFFFF', 0);
+
+    // 腮红
+    const cheek = gfx(root, 'Cheek', 0, 22);
+    blob(cheek, '#F7A0A0', () => { cheek.circle(-17, 0, 5); cheek.circle(17, 0, 5); }, '#F7A0A0', 0);
+    cheek.node.addComponent(UIOpacity).opacity = 150;
+
+    // 微笑
+    const mouth = gfx(root, 'Mouth', 0, 16);
+    mouth.strokeColor = hex('#2B2418');
+    mouth.lineWidth = 3;
+    mouth.moveTo(-7, 2);
+    mouth.lineTo(0, -2);
+    mouth.lineTo(7, 2);
+    mouth.stroke();
+
+    // 武器
+    if (weapon === 'stick') {
+      const w = gfx(root, 'Stick');
+      blob(w, '#8A5A2B', () => w.rect(26, -34, 6, 62), ink, 3);
+      blob(w, '#8A5A2B', () => w.circle(29, 30, 9), ink, 3);
+    }
+
+    return root;
+  }
+
+  /** 待机浮动 */
+  private floatKid(n: Node, baseY: number, phase: number) {
+    const tick = () => {
+      if (!n || !n.isValid) return;
+      n.setPosition(n.position.x, baseY + Math.sin(Date.now() / 520 + phase) * 5, 0);
+      this.scheduleOnce(tick, 0.05);
+    };
+    tick();
   }
 
   private navIcon(kind: string, cell: Node) {
