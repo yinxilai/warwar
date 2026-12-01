@@ -169,8 +169,8 @@ export class WarwarMap extends Component {
     shBot.node.addComponent(UIOpacity).opacity = 45;
 
     // 建筑
-    this.drawHouse(-262, -238, '#D9665B');
-    this.drawHouse(262, -8, '#3FB8A8');
+    this.drawCastle(-262, -246, '#E05B5B');
+    this.drawCastle(262, -14, '#6B3FA0');
 
     // 头顶血条 + 数字
     const bar = (cx: number, cy: number, color: string, value: number) => {
@@ -597,6 +597,71 @@ export class WarwarMap extends Component {
     bar.moveTo(37, -26); bar.lineTo(37, 0);
     bar.moveTo(24, -13); bar.lineTo(50, -13);
     bar.stroke();
+    return root;
+  }
+
+  /** 代码绘制的小城堡 */
+  private drawCastle(x: number, y: number, flag: string) {
+    const root = node2d(this.node, 'Castle', 220, 220, x, y);
+    const ink = COLORS.ink;
+    const stone = '#D7DEE6';
+    const stoneDark = '#B4BFCB';
+    // 地基
+    const base = gfx(root, 'Base');
+    blob(base, '#9AA7B4', () => base.roundRect(-84, -86, 168, 18, 4), ink, 3);
+    // 两侧塔楼
+    const towers = gfx(root, 'Towers');
+    blob(towers, stoneDark, () => {
+      towers.roundRect(-86, -70, 44, 120, 4);
+      towers.roundRect(42, -70, 44, 120, 4);
+    }, ink, 4);
+    // 塔楼城垛
+    const merlons = gfx(root, 'Merlons');
+    blob(merlons, stone, () => {
+      for (const tx of [-86, 42]) {
+        for (let i = 0; i < 3; i++) merlons.roundRect(tx + i * 15, 50, 11, 16, 2);
+      }
+    }, ink, 3);
+    // 主墙
+    const wall = gfx(root, 'Wall');
+    blob(wall, stone, () => wall.roundRect(-48, -70, 96, 104, 4), ink, 4);
+    // 主墙城垛
+    const wallTop = gfx(root, 'WallTop');
+    blob(wallTop, stone, () => {
+      for (let i = 0; i < 4; i++) wallTop.roundRect(-48 + i * 25, 34, 16, 16, 2);
+    }, ink, 3);
+    // 城门
+    const gate = gfx(root, 'Gate');
+    blob(gate, '#7A5230', () => {
+      gate.roundRect(-22, -70, 44, 46, 3);
+      gate.circle(0, -24, 22);
+    }, ink, 4);
+    const gateLine = gfx(root, 'GateLine');
+    gateLine.strokeColor = hex('#5E3E22');
+    gateLine.lineWidth = 3;
+    gateLine.moveTo(0, -70); gateLine.lineTo(0, -6);
+    gateLine.stroke();
+    // 箭窗
+    const slits = gfx(root, 'Slits');
+    blob(slits, '#6E7B88', () => {
+      slits.roundRect(-70, -10, 6, 22, 3);
+      slits.roundRect(64, -10, 6, 22, 3);
+      slits.roundRect(-26, 10, 5, 18, 2);
+      slits.roundRect(21, 10, 5, 18, 2);
+    }, ink, 2);
+    // 旗杆 + 旗
+    const pole = gfx(root, 'Pole');
+    pole.strokeColor = hex('#6B5442');
+    pole.lineWidth = 4;
+    pole.moveTo(-64, 66); pole.lineTo(-64, 122);
+    pole.stroke();
+    const fl = gfx(root, 'Flag');
+    blob(fl, flag, () => {
+      fl.moveTo(-64, 122);
+      fl.lineTo(-20, 110);
+      fl.lineTo(-64, 96);
+      fl.close();
+    }, ink, 3);
     return root;
   }
 
