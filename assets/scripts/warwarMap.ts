@@ -3,7 +3,7 @@ import { COLORS, node2d, gfx, blob, label, button, toast, showAd, hex, debounceT
 import { Save } from './warwarSave';
 import {
   UNITS, KIND_ORDER, REWARD, AD_SLOTS, UNIT_UPGRADE, SURPRISE_BAG, COMPANIONS, ITEMS,
-  COMPANION_PRICE, Kind, Currency,
+  COMPANION_PRICE, LEVELS, Kind, Currency,
 } from './warwarConfig';
 import { WarwarBattle } from './warwarBattle';
 import { openWheel } from './warwarWheel';
@@ -16,6 +16,7 @@ type View = 'home' | 'ladder';
 export class WarwarMap extends Component {
   private view: View = 'home';
   private currentLevel = 1;
+  private ladderPage = 0;
   private floatReady = true;
   private battleNode: Node | null = null;
   private battle: WarwarBattle | null = null;
@@ -151,16 +152,30 @@ export class WarwarMap extends Component {
 
   // ==================== 关卡串 ====================
   private buildLadder() {
-    const start = Math.max(1, Save.unlocked - 4);
-    label(this.node, 'T', '关卡地图', 0, 450, 32, COLORS.ink, true);
+    const total = LEVELS.length;
+    const perPage = 9;
+    const maxPage = Math.max(0, Math.ceil(total / perPage) - 1);
+    this.ladderPage = Math.min(Math.max(0, this.ladderPage), maxPage);
+
+    const start = this.ladderPage * perPage + 1;
+    const count = Math.min(perPage, total - (start - 1));
+
+    label(this.node, 'T', '关卡地图', 0, 452, 32, COLORS.ink, true);
+    label(this.node, 'Page', `第 ${start}-${start + count - 1} 关 / 共 ${total} 关`, 0, 414, 16, '#3F5B32', true);
+
     const pos: { level: number; x: number; y: number }[] = [];
-    for (let i = 0; i < 9; i++) pos.push({ level: start + i, x: (i % 2 === 0) ? -105 : 105, y: -360 + i * 96 });
+    for (let i = 0; i < count; i++) {
+      pos.push({ level: start + i, x: (i % 2 === 0) ? -105 : 105, y: -330 + i * 92 });
+    }
+
     for (let i = 0; i < pos.length - 1; i++) {
       const a = pos[i], b = pos[i + 1];
       const p = gfx(this.node, `Path${i}`);
-      p.lineWidth = 20; p.strokeColor = hex('#8C6A3F');
+      p.lineWidth = 20;
+      p.strokeColor = hex('#8C6A3F');
       p.moveTo(a.x, a.y); p.lineTo(b.x, b.y); p.stroke();
     }
+
     for (const p of pos) {
       const cleared = p.level < Save.unlocked;
       const current = p.level === Save.unlocked;
@@ -171,6 +186,31 @@ export class WarwarMap extends Component {
       label(n, 'N', `${p.level}`, 0, 0, current ? 28 : 22, current ? '#2B2418' : '#DDE4EC', true);
       if (p.level <= Save.unlocked) n.on(Node.EventType.TOUCH_END, () => this.play(p.level), this);
     }
+
+    // 翻页
+    if (this.ladderPage > 0) {
+      const prev = node2d(this.node, 'PrevPage', 120, 76, -220, -470);
+      const pg = prev.addComponent(Graphics);
+      blob(pg, COLORS.blue, () => pg.roundRect(-60, -38, 120, 76, 16), COLORS.ink, 4);
+      label(prev, 'T', '◀ 前页', 0, 0, 20, COLORS.text, true);
+      prev.on(Node.EventType.TOUCH_END, () => { this.ladderPage--; this.rebuild(); }, this);
+    }
+    if (this.ladderPage < maxPage) {
+      const next = node2d(this.node, 'NextPage', 120, 76, 220, -470);
+      const ng = next.addComponent(Graphics);
+      blob(ng, COLORS.blue, () => ng.roundRect(-60, -38, 120, 76, 16), COLORS.ink, 4);
+      label(next, 'T', '后页 ▶', 0, 0, 20, COLORS.text, true);
+      next.on(Node.EventType.TOUCH_END, () => { this.ladderPage++; this.rebuild(); }, this);
+    }
+
+    const jump = node2d(this.node, 'JumpNow', 200, 62, 0, -470);
+    const jg = jump.addComponent(Graphics);
+    blob(jg, '#8A5C1B', () => jg.roundRect(-100, -31, 200, 62, 14), COLORS.ink, 4);
+    label(jump, 'T', '回到当前关', 0, 0, 18, COLORS.text, true);
+    jump.on(Node.EventType.TOUCH_END, () => {
+      this.ladderPage = Math.floor((Save.unlocked - 1) / perPage);
+      this.rebuild();
+    }, this);
   }
 
   // ==================== 顶栏 ====================
