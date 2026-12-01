@@ -103,7 +103,11 @@ export class WarwarBattle extends Component {
     });
     for (const k of ['tile_coin', 'tile_gem']) {
       resources.load('home/' + k + '/spriteFrame', SpriteFrame, (err, sf) => {
-        if (!err && sf) this.frames[k] = sf;
+        if (!err && sf) {
+          this.frames[k] = sf;
+          const old = this.node.getChildByName('Hud');
+          if (old && old.isValid && this.state !== 'idle') { old.destroy(); this.buildHud(); }
+        }
       });
     }
     for (const key of ['caveman_fist', 'caveman_stick']) {
@@ -231,7 +235,7 @@ export class WarwarBattle extends Component {
 
     // 背景（与主页一致）
     const skyFix = gfx(root, 'SkyFix');
-    blob(skyFix, '#A6E1F5', () => skyFix.rect(-375, -60, 750, 727), '#A6E1F5', 0);
+    blob(skyFix, '#A6E1F5', () => skyFix.rect(-375, 0, 750, 667), '#A6E1F5', 0);
     const bgNode = node2d(root, 'BG', 750, 750, 0, 292);
     if (this.bgFrame) {
       const sp = bgNode.addComponent(Sprite);
@@ -239,7 +243,7 @@ export class WarwarBattle extends Component {
       sp.spriteFrame = this.bgFrame;
     }
     const gnd = gfx(root, 'Ground');
-    blob(gnd, '#23BF76', () => gnd.rect(-375, -502, 750, 419), '#23BF76', 0);
+    blob(gnd, '#23BF76', () => gnd.rect(-375, -502, 750, 502), '#23BF76', 0);
 
     // 曲线道路
     const RP0 = { x: -430, y: -230 }, RP1 = { x: -130, y: -230 }, RP2 = { x: 60, y: 0 }, RP3 = { x: 430, y: 0 };
