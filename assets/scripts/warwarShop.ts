@@ -1,10 +1,11 @@
 import { Component, Node, Graphics, UIOpacity } from 'cc';
-import { COLORS, node2d, gfx, blob, label, button, toast } from './warwarKit';
+import { COLORS, node2d, gfx, blob, label, button, toast, debounceTap, closeExisting } from './warwarKit';
 import { Save } from './warwarSave';
 import { COMPANIONS, COMPANION_PRICE, SUMMON_ITEMS } from './warwarConfig';
 
 /** 商城：金币购买伙伴 / 伙伴召唤物 */
 export function openGoods(host: Component, parent: Node) {
+  closeExisting(parent, 'GoodsMask');
   const mask = node2d(parent, 'GoodsMask', 750, 1334, 0, 0);
   const mg = mask.addComponent(Graphics);
   blob(mg, '#05080D', () => mg.rect(-375, -667, 750, 1334), COLORS.ink, 0);
@@ -38,6 +39,7 @@ export function openGoods(host: Component, parent: Node) {
       label(row, 'D', def.desc, -230, -14, 14, COLORS.textDim);
       button(row, 'Buy', 210, 0, 170, 70, owned ? '已拥有' : `${price} 金币`,
         owned ? '#4B5563' : '#2E7D5B', COLORS.ink, 17, () => {
+          if (!debounceTap('buy_pet')) return;
           if (Save.companions[id]) { toast(host, parent, '已拥有该伙伴', 330); return; }
           if (Save.gold < price) { toast(host, parent, '金币不足', 330); return; }
           Save.gold -= price;
@@ -62,6 +64,7 @@ export function openGoods(host: Component, parent: Node) {
       label(row, 'N', `${def.name} ×${have}`, -230, 20, 22, COLORS.text, true);
       label(row, 'D', def.desc, -230, -14, 14, COLORS.textDim);
       button(row, 'Buy', 210, 0, 170, 70, `${def.price} 金币`, '#2E7D5B', COLORS.ink, 17, () => {
+        if (!debounceTap('buy_item')) return;
         if (Save.gold < def.price) { toast(host, parent, '金币不足', 330); return; }
         Save.gold -= def.price;
         Save.addItem(id, 1);

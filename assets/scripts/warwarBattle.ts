@@ -4,6 +4,7 @@ import {
 } from 'cc';
 import {
   COLORS, node2d, gfx, blob, label, button, toast, punch, floatText, showAd, confirmDialog, hex,
+  debounceTap, closeExisting,
 } from './warwarKit';
 import {
   UNITS, KIND_ORDER, ENEMY_COLOR, BATTLE, levelConfig, levelDef, REWARD, AD_SLOTS, UNIT_UPGRADE,
@@ -257,6 +258,7 @@ export class WarwarBattle extends Component {
   // ---------- 操作 ----------
   private trySummon(kind: Kind) {
     if (this.state !== 'playing') return;
+    if (!debounceTap('summon')) return;
     if (!Save.owned[kind]) { toast(this, this.node, '先去图鉴解锁该兵种', 230); return; }
     const def = UNITS[kind];
     if (this.gold < def.cost) { toast(this, this.node, `金币不足（需要 ${def.cost}）`, 230); return; }
@@ -267,6 +269,7 @@ export class WarwarBattle extends Component {
   /** 看广告：在场我方士兵强化 1 层；满层则回满血 */
   private watchAdUpgrade() {
     if (this.state !== 'playing') return;
+    if (!debounceTap('adup')) return;
     showAd(this, this.node, AD_SLOTS.adUpgrade.title, () => {
       if (this.state !== 'playing') return;
       const mine = this.units.filter(u => u.side === 'player' && !u.dead);
@@ -298,7 +301,12 @@ export class WarwarBattle extends Component {
   private spawnUnit(kind: Kind, side: Side, x: number) {
     const def = UNITS[kind];
     const jitter = (Math.random() * 2 - 1) * 58;
-    const n = node2d(this.node, `${side}_${kind}`, def.size, def.size, x, jitter);
+    let spawnX = x;
+    for (const o of this.units) {
+      if (o.dead || o.side !== side || !o.node || !o.node.isValid) continue;
+      if (Math.abs(o.node.position.x - spawnX) < def.size * 0.7) spawnX = o.node.position.x + def.size * 0.7;
+    }
+    const n = node2d(this.node, `${side}_${kind}`, def.size, def.size, spawnX, jitter);
     this.paintUnit(n, kind, side, def.size);
 
     const barY = def.size / 2 + 12;
@@ -379,6 +387,7 @@ export class WarwarBattle extends Component {
   // ---------- 暂停 / 退出 ----------
   private togglePause() {
     if (this.state !== 'playing') return;
+    if (!debounceTap('pause')) return;
     this.state = 'paused';
     confirmDialog(this, this.node, '已暂停', `第 ${this.level} 关 · 第 ${this.waveIndex} 波`, [
       { text: '继续战斗', fill: '#2E7D5B', stroke: COLORS.ink, cb: () => { this.state = 'playing'; } },
@@ -429,10 +438,13 @@ export class WarwarBattle extends Component {
     let best: Unit | null = null;
     let bestD = Number.MAX_VALUE;
     for (const o of this.units) {
-      if (o.dead || o.side === u.side) continue;
+      if (o.dead || o.side === u.side || !o.node || !o.node.isValid) continue;
       const d = Math.abs(o.node.position.x - u.node.position.x);
       const reach = (u.size + o.size) / 2 + BATTLE.attackRange;
-      if (d <= reach && d < bestD) { bestD = d; best = o; }
+      if (d > reach) continue;
+      const closer = d < bestD - 0.001;
+      const tie = Math.abs(d - bestD) <= 0.001 && best !== null && o.node.uuid < best.node.uuid;
+      if (closer || tie) { bestD = d; best = o; }
     }
     return best;
   }
@@ -464,13 +476,20 @@ export class WarwarBattle extends Component {
       u.node.setPosition(nx, p.y, 0);
     }
 
+    const hitting: Unit[] = [];
+    const seen: Record<string, boolean> = {};
     for (const u of this.units) {
       if (u.dead || u.side !== 'enemy' || !u.node || !u.node.isValid) continue;
-      if (u.node.position.x <= BATTLE.wallX + 60) {
-        this.removeUnit(u);
-        this.damageWall(1);
-        if (this.state !== 'playing') return;
-      }
+      if (u.node.position.x > BATTLE.wallX + 60) continue;
+      const id = u.node.uuid;
+      if (seen[id]) continue;          // 同一敌人同帧只结算一次
+      seen[id] = true;
+      hitting.push(u);
+    }
+    if (hitting.length > 0) {
+      for (const u of hitting) this.removeUnit(u);
+      this.damageWall(hitting.length);  // 每个敌人扣 1 点，但不重复结算同一敌人
+      if (this.state !== 'playing') return;
     }
 
     this.units = this.units.filter(u => !u.dead);
@@ -547,6 +566,7 @@ export class WarwarBattle extends Component {
   }
 
   private showResult(win: boolean) {
+    closeExisting(this.node, 'Result');
     const mask = node2d(this.node, 'Result', 750, 1334, 0, 0);
     const mg = mask.addComponent(Graphics);
     blob(mg, '#05080D', () => mg.rect(-375, -667, 750, 1334), COLORS.ink, 0);

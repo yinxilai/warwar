@@ -98,7 +98,8 @@ export const Save = {
 
   num(v: any): number {
     const n = Number(v);
-    return isFinite(n) && n > 0 ? Math.floor(n) : 0;
+    if (!isFinite(n) || n <= 0) return 0;
+    return Math.min(999999999, Math.floor(n));
   },
 
   persist() {

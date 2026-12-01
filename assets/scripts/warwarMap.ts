@@ -1,5 +1,5 @@
 import { _decorator, Component, Node, Graphics, UIOpacity } from 'cc';
-import { COLORS, node2d, gfx, blob, label, button, toast, showAd, hex } from './warwarKit';
+import { COLORS, node2d, gfx, blob, label, button, toast, showAd, hex, debounceTap, closeExisting } from './warwarKit';
 import { Save } from './warwarSave';
 import {
   UNITS, KIND_ORDER, REWARD, AD_SLOTS, UNIT_UPGRADE, SURPRISE_BAG, COMPANIONS, ITEMS,
@@ -254,6 +254,8 @@ export class WarwarMap extends Component {
 
   // ==================== 图鉴（解锁 + 升级） ====================
   private openCodex() {
+    if (!debounceTap('codex')) return;
+    closeExisting(this.node, 'Codex');
     const mask = node2d(this.node, 'Codex', 750, 1334, 0, 0);
     const mg = mask.addComponent(Graphics);
     blob(mg, '#05080D', () => mg.rect(-375, -667, 750, 1334), COLORS.ink, 0);
@@ -391,6 +393,7 @@ export class WarwarMap extends Component {
 
   // ==================== 战斗 ====================
   private play(level: number) {
+    if (!debounceTap('play')) return;
     const canvas = this.node.parent;
     if (!canvas) return;
     if (!this.battleNode || !this.battleNode.isValid) {

@@ -166,3 +166,20 @@ export function confirmDialog(host: Component, parent: Node, title: string, desc
   }
   return mask;
 }
+
+/** 全局点击防抖：同一 key 在 gap 毫秒内只生效一次 */
+const lastTapAt: Record<string, number> = {};
+export function debounceTap(key: string, gap = 300): boolean {
+  const now = Date.now();
+  const last = lastTapAt[key] || 0;
+  if (now - last < gap) return false;
+  lastTapAt[key] = now;
+  return true;
+}
+
+/** 同名单弹层：创建前先关掉旧的，避免叠加 */
+export function closeExisting(parent: Node, name: string) {
+  if (!parent || !parent.isValid) return;
+  const old = parent.getChildByName(name);
+  if (old && old.isValid) old.destroy();
+}

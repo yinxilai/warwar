@@ -1,5 +1,5 @@
 import { Component, Node, Graphics, UIOpacity } from 'cc';
-import { COLORS, node2d, gfx, blob, label, button, toast, showAd, hex } from './warwarKit';
+import { COLORS, node2d, gfx, blob, label, button, toast, showAd, hex, debounceTap, closeExisting } from './warwarKit';
 import { Save } from './warwarSave';
 import { WHEEL, AD_SLOTS, PERMANENT_SLOTS, SUMMON_ITEMS, COMPANIONS, ITEMS } from './warwarConfig';
 
@@ -96,6 +96,7 @@ function drawIcon(parent: Node, i: number, type: string, id: string, converted: 
 }
 
 export function openWheel(host: Component, parent: Node) {
+  closeExisting(parent, 'WheelMask');
   const mask = node2d(parent, 'WheelMask', 750, 1334, 0, 0);
   const mg = mask.addComponent(Graphics);
   blob(mg, '#05080D', () => mg.rect(-375, -667, 750, 1334), COLORS.ink, 0);
@@ -218,6 +219,7 @@ export function openWheel(host: Component, parent: Node) {
 
   const spin = () => {
     if (spinning || !mask.isValid) return;
+    if (!debounceTap('wheel_spin')) return;
     const pool: number[] = [];
     for (let i = 0; i < WHEEL.length; i++) if (canWin(i)) pool.push(i);
     if (pool.length === 0) { toast(host, parent, '今天的奖励已抽完', 380); return; }
