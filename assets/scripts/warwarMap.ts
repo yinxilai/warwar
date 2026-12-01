@@ -95,20 +95,23 @@ export class WarwarMap extends Component {
     }, this);
 
     // 关卡切换
-    const left = node2d(this.node, 'Left', 70, 80, -240, -452);
+    const left = node2d(this.node, 'Left', 70, 80, -240, -400);
     const lg = left.addComponent(Graphics);
     blob(lg, '#8FD6F5', () => { lg.moveTo(16, 28); lg.lineTo(-16, 0); lg.lineTo(16, -28); lg.close(); }, '#4FA8D8', 5);
+    left.addComponent(UIOpacity).opacity = 190;
     left.on(Node.EventType.TOUCH_END, () => this.changeLevel(-1), this);
 
-    const right = node2d(this.node, 'Right', 70, 80, 240, -452);
+    const right = node2d(this.node, 'Right', 70, 80, 240, -400);
     const rg = right.addComponent(Graphics);
     blob(rg, '#8FD6F5', () => { rg.moveTo(-16, 28); rg.lineTo(16, 0); rg.lineTo(-16, -28); rg.close(); }, '#4FA8D8', 5);
+    right.addComponent(UIOpacity).opacity = 190;
     right.on(Node.EventType.TOUCH_END, () => this.changeLevel(1), this);
 
 
-    const btn = node2d(this.node, 'BattleBtn', 300, 84, 0, -452);
+    const btn = node2d(this.node, 'BattleBtn', 300, 84, 0, -400);
     const bg2 = btn.addComponent(Graphics);
     blob(bg2, '#8FD6F5', () => bg2.roundRect(-150, -42, 300, 84, 18), '#4FA8D8', 6);
+    btn.addComponent(UIOpacity).opacity = 150;
     label(btn, 'T', 'Battle', 0, 0, 32, COLORS.text, true);
     btn.on(Node.EventType.TOUCH_END, () => this.play(this.currentLevel), this);
 
