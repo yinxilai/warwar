@@ -78,14 +78,14 @@ export class WarwarMap extends Component {
     // 云
     this.buildClouds();
     // 建筑
-    this.put('houseSmall1', -265, -30, 200, 133);
-    this.put('castleSmall', 275, -20, 250, 197);
+    this.put('houseSmall1', -265, -6, 200, 133);
+    this.put('castleSmall', 275, 2, 250, 197);
     // 植被
     this.put('treePine', -335, 40, 130, 312, 0.85);
-    this.put('treeSmall_green1', 120, -30, 100, 100, 1.1);
-    this.put('bush1', -120, -95, 140, 70, 1);
-    this.put('bush2', 45, 25, 130, 65, 0.9);
-    this.put('bushOrange1', 335, -120, 120, 60, 0.9);
+    this.put('treeSmall_green1', 130, -260, 100, 100, 1.1);
+    this.put('bush1', -120, 30, 140, 70, 1);
+    this.put('bush2', 60, -190, 130, 65, 0.9);
+    this.put('bushOrange1', 330, -230, 120, 60, 0.9);
     // 小人 + 猫
     const k1 = this.drawKid(-150, -160, '#C98C4A', 'stick', 1);
     this.floatKid(k1, -160, 0);
