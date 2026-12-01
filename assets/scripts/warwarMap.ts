@@ -194,7 +194,7 @@ export class WarwarMap extends Component {
   }
 
   // ==================== 顶栏 ====================
-  private topIcon(key: string, x: number, y: number, size: number, fallback: string) {
+  private topIcon(key: string, x: number, y: number, size: number, fallback: string, tint = '#FFFFFF') {
     const sf = this.art[key];
     if (!sf) {
       const g = gfx(this.node, 'FallbackIcon', x, y);
@@ -205,16 +205,17 @@ export class WarwarMap extends Component {
     const sp = n.addComponent(Sprite);
     sp.sizeMode = Sprite.SizeMode.CUSTOM;
     sp.spriteFrame = sf;
+    sp.color = hex(tint);
   }
 
   private buildTopBar() {
-    const bar = node2d(this.node, 'TopBar', 750, 104, 0, 612);
+    const bar = node2d(this.node, 'TopBar', 750, 104, 0, 615);
     const g = bar.addComponent(Graphics);
     blob(g, '#3F4A5A', () => g.rect(-375, -52, 750, 104), '#2B333F', 0);
 
-    this.topIcon('tile_coin', -292, 0, 46, '#F5C542');
+    this.topIcon('tile_coin', -292, 0, 46, '#F5C542', '#FFD65A');
     label(bar, 'GoldV', String(Save.gold), -240, 0, 30, '#FFFFFF', true);
-    this.topIcon('tile_gem', 236, 0, 44, '#5BC8E8');
+    this.topIcon('tile_gem', 236, 0, 44, '#5BC8E8', '#7FD4FF');
     label(bar, 'GemV', String(Save.diamond), 288, 0, 30, '#FFFFFF', true);
     label(bar, 'Level', '第 ' + this.currentLevel + ' 关', 0, 0, 30, '#FFFFFF', true);
   }
