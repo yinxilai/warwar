@@ -49,6 +49,10 @@ export class WarwarBattle extends Component {
   private adUpLabel: Label | null = null;
   private wallSegs: Node[] = [];
   private wallBody: Node | null = null;
+  private pBarFill: Node | null = null;
+  private pBarNum: Label | null = null;
+  private eBarFill: Node | null = null;
+  private eBarNum: Label | null = null;
   private castleFill: Node | null = null;
   private frames: Record<string, SpriteFrame> = {};
   private bgFrame: SpriteFrame | null = null;
@@ -270,6 +274,23 @@ export class WarwarBattle extends Component {
     wall.setScale(0.72, 0.72, 1);
     this.drawFort(wall, '#E05B5B');
     this.wallBody = wall;
+
+    const makeBar = (x: number, y: number, color: string) => {
+      const bg = node2d(root, 'HpBarBg', 130, 24, x, y);
+      const bgg = bg.addComponent(Graphics);
+      blob(bgg, '#1B2430', () => bgg.roundRect(-62, -11, 124, 22, 11), '#10161E', 2);
+      const fill = node2d(root, 'HpBarFill', 120, 20, x - 58, y);
+      const fg = fill.addComponent(Graphics);
+      blob(fg, color, () => fg.roundRect(0, -8, 116, 16, 8), color, 0);
+      const num = label(root, 'HpNum', '', x, y, 16, '#FFFFFF', true);
+      return { fill, num };
+    };
+    const pb = makeBar(BATTLE.wallX, this.roadY(BATTLE.wallX) + 108, '#3DDC84');
+    this.pBarFill = pb.fill;
+    this.pBarNum = pb.num;
+    const eb = makeBar(BATTLE.castleX, this.roadY(BATTLE.castleX) + 108, '#E05B5B');
+    this.eBarFill = eb.fill;
+    this.eBarNum = eb.num;
     for (let i = 0; i < BATTLE.wallHp; i++) {
       const seg = node2d(root, 'Seg' + i, 20, 44, BATTLE.wallX + 4, this.roadY(BATTLE.wallX) + 96 - i * 40);
       const sg = seg.addComponent(Graphics);
@@ -835,6 +856,8 @@ export class WarwarBattle extends Component {
       if (s && s.isValid) s.active = i < this.wallHp;
     }
     if (this.wallLabel && this.wallLabel.isValid) this.wallLabel.string = `${this.wallHp}`;
+    if (this.pBarFill && this.pBarFill.isValid) this.pBarFill.setScale(Math.max(0, this.wallHp / Math.max(1, BATTLE.wallHp)), 1, 1);
+    if (this.pBarNum && this.pBarNum.isValid) this.pBarNum.string = this.wallHp + '/' + BATTLE.wallHp;
   }
 
   private refreshCastle() {
@@ -842,6 +865,8 @@ export class WarwarBattle extends Component {
       this.castleFill.setScale(Math.max(0, this.castleHp / Math.max(1, this.castleMax)), 1, 1);
     }
     if (this.castleLabel && this.castleLabel.isValid) this.castleLabel.string = `${this.castleHp}`;
+    if (this.eBarFill && this.eBarFill.isValid) this.eBarFill.setScale(Math.max(0, this.castleHp / Math.max(1, this.castleMax)), 1, 1);
+    if (this.eBarNum && this.eBarNum.isValid) this.eBarNum.string = this.castleHp + '/' + this.castleMax;
   }
 
   private refreshUi() {
