@@ -105,28 +105,11 @@ export class WarwarMap extends Component {
     blob(rg, COLORS.blue, () => { rg.moveTo(-16, 28); rg.lineTo(16, 0); rg.lineTo(-16, -28); rg.close(); }, COLORS.ink, 5);
     right.on(Node.EventType.TOUCH_END, () => this.changeLevel(1), this);
 
-    label(this.node, 'LevelText', `第 ${this.currentLevel} 关`, 0, -352, 26, COLORS.ink, true);
 
-    // 关卡名 + 敌方兵力预览
-    const def = LEVELS[Math.min(this.currentLevel - 1, LEVELS.length - 1)];
-    const cnt: Record<string, number> = {};
-    for (const w of (def ? def.waves : [])) {
-      for (let i = 0; i < w.count; i++) {
-        const k = w.kinds[i % w.kinds.length];
-        cnt[k] = (cnt[k] || 0) + 1;
-      }
-    }
-    const parts: string[] = [];
-    for (const k of Object.keys(cnt)) parts.push(`${UNITS[k as Kind].name} ${cnt[k]}`);
-    label(this.node, 'LevelName', def ? def.name : '', 0, -386, 18, '#3F5B32', true);
-    if (parts.length > 0) {
-      label(this.node, 'EnemyPreview', '敌方：' + parts.join(' · '), 0, -414, 15, '#6B3FA0');
-    }
-
-    const btn = node2d(this.node, 'BattleBtn', 400, 104, 0, -470);
+    const btn = node2d(this.node, 'BattleBtn', 300, 84, 0, -452);
     const bg2 = btn.addComponent(Graphics);
-    blob(bg2, COLORS.blue, () => bg2.roundRect(-200, -52, 400, 104, 20), COLORS.blueDark, 6);
-    label(btn, 'T', 'Battle', 0, 0, 42, COLORS.text, true);
+    blob(bg2, COLORS.blue, () => bg2.roundRect(-150, -42, 300, 84, 18), COLORS.blueDark, 6);
+    label(btn, 'T', 'Battle', 0, 0, 32, COLORS.text, true);
     btn.on(Node.EventType.TOUCH_END, () => this.play(this.currentLevel), this);
 
     // 呼吸动画
@@ -570,6 +553,9 @@ export class WarwarMap extends Component {
     blob(legs, skin, () => { legs.roundRect(-14, -46, 11, 22, 5); legs.roundRect(3, -46, 11, 22, 5); }, ink, 3);
     const body = gfx(root, 'Body');
     blob(body, tunic, () => body.roundRect(-22, -24, 44, 44, 14), ink, 4);
+    const arms = gfx(root, 'Arms');
+    blob(arms, skin, () => { arms.circle(-25, -8, 8); arms.circle(25, -8, 8); }, ink, 3);
+
     const head = gfx(root, 'Head', 0, 30);
     blob(head, skin, () => head.circle(0, 0, 28), ink, 4);
     const hair = gfx(root, 'Hair', 0, 30);
@@ -610,9 +596,19 @@ export class WarwarMap extends Component {
     const ears = gfx(root, 'Ears', 0, 16);
     blob(ears, fur, () => { ears.moveTo(-22, 12); ears.lineTo(-14, 32); ears.lineTo(-4, 18); ears.close(); ears.moveTo(22, 12); ears.lineTo(14, 32); ears.lineTo(4, 18); ears.close(); }, ink, 3);
     const eyes = gfx(root, 'Eyes', 0, 18);
-    blob(eyes, '#2B2418', () => { eyes.circle(-9, 0, 4); eyes.circle(9, 0, 4); }, '#2B2418', 0);
+    blob(eyes, '#2B2418', () => { eyes.circle(-9, 0, 5); eyes.circle(9, 0, 5); }, '#2B2418', 0);
+    const glow = gfx(root, 'EyeShine', 0, 18);
+    blob(glow, '#FFFFFF', () => { glow.circle(-10, 2, 2); glow.circle(8, 2, 2); }, '#FFFFFF', 0);
     const nose = gfx(root, 'Nose', 0, 8);
     blob(nose, '#E88A8A', () => nose.circle(0, 0, 3), ink, 0);
+    const blush = gfx(root, 'Blush', 0, 8);
+    blob(blush, '#F7A0A0', () => { blush.circle(-16, 0, 4); blush.circle(16, 0, 4); }, '#F7A0A0', 0);
+    blush.node.addComponent(UIOpacity).opacity = 150;
+    const mm = gfx(root, 'Mouth');
+    mm.strokeColor = hex('#8A5A2B'); mm.lineWidth = 2;
+    mm.moveTo(-5, 6); mm.lineTo(-2, 3); mm.lineTo(0, 6); mm.lineTo(2, 3); mm.lineTo(5, 6); mm.stroke();
+    const paws = gfx(root, 'Paws');
+    blob(paws, fur, () => { paws.ellipse(-12, -34, 8, 5); paws.ellipse(12, -34, 8, 5); }, ink, 2);
     const wh = gfx(root, 'Whisker');
     wh.strokeColor = hex('#8A6F45'); wh.lineWidth = 2;
     wh.moveTo(-12, 10); wh.lineTo(-26, 12); wh.moveTo(-12, 4); wh.lineTo(-26, 2);
