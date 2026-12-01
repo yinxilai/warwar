@@ -64,78 +64,60 @@ export class WarwarMap extends Component {
     return n;
   }
 
-  private softShadow(x: number, y: number, w: number, h: number) {
-    const g = gfx(this.node, 'Sh', x, y);
-    blob(g, '#000000', () => g.ellipse(0, 0, w, h), '#000000', 0);
-    g.node.addComponent(UIOpacity).opacity = 42;
-  }
-
   private buildHome() {
-    // 天空三段渐变
-    const sky1 = gfx(this.node, 'Sky1');
-    blob(sky1, '#D8F3FC', () => sky1.rect(-375, 330, 750, 340), '#D8F3FC', 0);
-    const sky2 = gfx(this.node, 'Sky2');
-    blob(sky2, '#BFE9F7', () => sky2.rect(-375, 180, 750, 160), '#BFE9F7', 0);
-    const sky3 = gfx(this.node, 'Sky3');
-    blob(sky3, '#A9DDF2', () => sky3.rect(-375, 40, 750, 150), '#A9DDF2', 0);
+    // 天空
+    const sky = gfx(this.node, 'Sky');
+    blob(sky, '#BFE9F7', () => sky.rect(-375, 40, 750, 630), '#BFE9F7', 0);
     // 远山
-    this.put('hills', 0, 150, 920, 330, 1.2);
-    // 地面两段
-    const g1 = gfx(this.node, 'GroundTop');
-    blob(g1, '#EBCF9B', () => g1.rect(-375, -160, 750, 330), '#DFC08C', 0);
-    const g2 = gfx(this.node, 'GroundBottom');
-    blob(g2, '#DFC08C', () => g2.rect(-375, -667, 750, 510), '#D2B27A', 0);
-    // 太阳光晕
-    const glow = gfx(this.node, 'SunGlow', 250, 466);
-    blob(glow, '#FFF3C4', () => glow.circle(0, 0, 92), '#FFF3C4', 0);
-    glow.node.addComponent(UIOpacity).opacity = 70;
+    this.put('hills', 0, 150, 900, 330, 1.15);
+    // 地面
+    const ground = gfx(this.node, 'Ground');
+    blob(ground, '#EBCF9B', () => ground.rect(-375, -667, 750, 740), '#D9BC7F', 0);
+    // 太阳
     this.put('sun', 250, 470, 120, 120);
+    // 云
     this.buildClouds();
-
-    // 影子（先画，垫底）
-    this.softShadow(-265, -108, 92, 16);
-    this.softShadow(275, -110, 108, 18);
-    this.softShadow(-335, -118, 44, 12);
-    this.softShadow(120, -78, 40, 11);
-
+    // 建筑
     this.put('houseSmall1', -265, -30, 200, 133);
     this.put('castleSmall', 275, -20, 250, 197);
+    // 植被
     this.put('treePine', -335, 40, 130, 312, 0.85);
     this.put('treeSmall_green1', 120, -30, 100, 100, 1.1);
     this.put('bush1', -120, -95, 140, 70, 1);
     this.put('bush2', 45, 25, 130, 65, 0.9);
     this.put('bushOrange1', 335, -120, 120, 60, 0.9);
+    // 小人 + 猫
+    const k1 = this.drawKid(-150, -160, '#C98C4A', 'stick', 1);
+    this.floatKid(k1, -160, 0);
+    const k2 = this.drawKid(-70, -180, '#7FB069', 'none', 0.85);
+    this.floatKid(k2, -180, 1.6);
+    const cat = this.drawCat(-108, -212, 0.75);
+    this.floatKid(cat, -212, 3.1);
 
-    // 小人 + 猫（加大）
-    const k1 = this.drawKid(-168, -168, '#C98C4A', 'stick', 1.15);
-    this.floatKid(k1, -168, 0);
-    const k2 = this.drawKid(-80, -190, '#7FB069', 'none', 0.95);
-    this.floatKid(k2, -190, 1.6);
-    const cat = this.drawCat(-122, -226, 0.85);
-    this.floatKid(cat, -226, 3.1);
-
-    // 关卡切换 + 出战
+    // 关卡切换
     const left = node2d(this.node, 'Left', 70, 80, -240, -400);
     const lg = left.addComponent(Graphics);
-    blob(lg, '#FFFFFF', () => { lg.moveTo(16, 28); lg.lineTo(-16, 0); lg.lineTo(16, -28); lg.close(); }, '#4FA8D8', 5);
-    left.addComponent(UIOpacity).opacity = 90;
+    blob(lg, '#8FD6F5', () => { lg.moveTo(16, 28); lg.lineTo(-16, 0); lg.lineTo(16, -28); lg.close(); }, '#4FA8D8', 5);
+    left.addComponent(UIOpacity).opacity = 64;
     left.on(Node.EventType.TOUCH_END, () => this.changeLevel(-1), this);
+
     const right = node2d(this.node, 'Right', 70, 80, 240, -400);
     const rg = right.addComponent(Graphics);
-    blob(rg, '#FFFFFF', () => { rg.moveTo(-16, 28); rg.lineTo(16, 0); rg.lineTo(-16, -28); rg.close(); }, '#4FA8D8', 5);
-    right.addComponent(UIOpacity).opacity = 90;
+    blob(rg, '#8FD6F5', () => { rg.moveTo(-16, 28); rg.lineTo(16, 0); rg.lineTo(-16, -28); rg.close(); }, '#4FA8D8', 5);
+    right.addComponent(UIOpacity).opacity = 64;
     right.on(Node.EventType.TOUCH_END, () => this.changeLevel(1), this);
 
     const btn = node2d(this.node, 'BattleBtn', 300, 84, 0, -400);
     const bg2 = btn.addComponent(Graphics);
-    blob(bg2, '#FFFFFF', () => bg2.roundRect(-150, -42, 300, 84, 18), '#4FA8D8', 5);
-    btn.addComponent(UIOpacity).opacity = 120;
-    label(btn, 'T', 'Battle', 0, 0, 32, '#2B6E8F', true);
+    blob(bg2, '#8FD6F5', () => bg2.roundRect(-150, -42, 300, 84, 18), '#4FA8D8', 6);
+    btn.addComponent(UIOpacity).opacity = 51;
+    label(btn, 'T', 'Battle', 0, 0, 32, COLORS.text, true);
     btn.on(Node.EventType.TOUCH_END, () => this.play(this.currentLevel), this);
+
     const pulse = () => {
       if (!btn.isValid) return;
-      const sc = 1 + Math.sin(Date.now() / 380) * 0.03;
-      btn.setScale(sc, sc, 1);
+      const s = 1 + Math.sin(Date.now() / 380) * 0.03;
+      btn.setScale(s, s, 1);
       this.scheduleOnce(pulse, 0.05);
     };
     pulse();
