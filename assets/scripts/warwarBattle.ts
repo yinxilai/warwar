@@ -48,9 +48,10 @@ export class WarwarBattle extends Component {
   private tipLabel: Label | null = null;
   private adUpLabel: Label | null = null;
   private wallSegs: Node[] = [];
-  private wallBody: Graphics | null = null;
+  private wallBody: Node | null = null;
   private castleFill: Node | null = null;
   private frames: Record<string, SpriteFrame> = {};
+  private bgFrame: SpriteFrame | null = null;
   private clips: Record<string, AudioClip> = {};
   private audio: AudioSource | null = null;
   private pool: Record<string, Node[]> = {};
@@ -93,6 +94,9 @@ export class WarwarBattle extends Component {
   }
 
   private preloadSprites() {
+    resources.load('home/bgGrass/spriteFrame', SpriteFrame, (err, sf) => {
+      if (!err && sf) this.bgFrame = sf;
+    });
     for (const key of ['caveman_fist', 'caveman_stick']) {
       resources.load('sprites/' + key + '/spriteFrame', SpriteFrame, (err, sf) => {
         if (err || !sf) return;
@@ -140,77 +144,148 @@ export class WarwarBattle extends Component {
   }
 
   // ---------- 场景 ----------
+  /** 战场道路曲线（与主页同一条） */
+  private roadY(x: number): number {
+    const P0 = { x: -430, y: -230 }, P1 = { x: -130, y: -230 }, P2 = { x: 60, y: 0 }, P3 = { x: 430, y: 0 };
+    let best = -230;
+    let bestD = 1e9;
+    for (let i = 0; i <= 80; i++) {
+      const t = i / 80;
+      const u = 1 - t;
+      const px = u * u * u * P0.x + 3 * u * u * t * P1.x + 3 * u * t * t * P2.x + t * t * t * P3.x;
+      const py = u * u * u * P0.y + 3 * u * u * t * P1.y + 3 * u * t * t * P2.y + t * t * t * P3.y;
+      const d = Math.abs(px - x);
+      if (d < bestD) { bestD = d; best = py; }
+    }
+    return best;
+  }
+
+  /** 代码城堡（同主页样式） */
+  private drawFort(root: Node, flag: string) {
+    const ink = COLORS.ink;
+    const stone = '#D7DEE6';
+    const stoneDark = '#B4BFCB';
+
+    const base = gfx(root, 'Base');
+    blob(base, '#9AA7B4', () => base.roundRect(-84, -86, 168, 18, 4), ink, 3);
+
+    const towers = gfx(root, 'Towers');
+    blob(towers, stoneDark, () => {
+      towers.roundRect(-86, -70, 44, 120, 4);
+      towers.roundRect(42, -70, 44, 120, 4);
+    }, ink, 4);
+
+    const merlons = gfx(root, 'Merlons');
+    blob(merlons, stone, () => {
+      for (const tx of [-86, 42]) {
+        for (let i = 0; i < 3; i++) merlons.roundRect(tx + i * 15, 50, 11, 16, 2);
+      }
+    }, ink, 3);
+
+    const wall = gfx(root, 'Wall');
+    blob(wall, stone, () => wall.roundRect(-48, -70, 96, 104, 4), ink, 4);
+
+    const wallTop = gfx(root, 'WallTop');
+    blob(wallTop, stone, () => {
+      for (let i = 0; i < 4; i++) wallTop.roundRect(-48 + i * 25, 34, 16, 16, 2);
+    }, ink, 3);
+
+    const gate = gfx(root, 'Gate');
+    blob(gate, '#7A5230', () => {
+      gate.roundRect(-22, -70, 44, 46, 3);
+      gate.circle(0, -24, 22);
+    }, ink, 4);
+
+    const slits = gfx(root, 'Slits');
+    blob(slits, '#6E7B88', () => {
+      slits.roundRect(-70, -10, 6, 22, 3);
+      slits.roundRect(64, -10, 6, 22, 3);
+    }, ink, 2);
+
+    const pole = gfx(root, 'Pole');
+    pole.strokeColor = hex('#6B5442');
+    pole.lineWidth = 4;
+    pole.moveTo(-64, 66); pole.lineTo(-64, 122);
+    pole.stroke();
+
+    const fl = gfx(root, 'Flag');
+    blob(fl, flag, () => {
+      fl.moveTo(-64, 122);
+      fl.lineTo(-20, 110);
+      fl.lineTo(-64, 96);
+      fl.close();
+    }, ink, 3);
+  }
+
   private buildStage() {
     const root = this.node;
-    const sky = gfx(root, 'Sky');
-    blob(sky, '#A6E1F5', () => sky.rect(-375, 130, 750, 540), '#A6E1F5', 0);
-    const grass = gfx(root, 'Grass');
-    blob(grass, '#0AC06E', () => grass.rect(-375, -667, 750, 797), '#0A9A57', 0);
-    const road = gfx(root, 'Road');
-    blob(road, '#C9A26F', () => road.rect(-375, -85, 750, 170), '#A57F49', 0);
-    const edge = gfx(root, 'Edge');
-    blob(edge, '#6B4A2A', () => edge.rect(-375, 88, 750, 6), '#6B4A2A', 0);
-    blob(edge, '#C09A66', () => edge.rect(-375, -96, 750, 3), '#C09A66', 0);
 
-    this.tree(-230, 470, 0.9);
-    this.tree(140, 520, 0.75);
-    this.rock(40, 420, 0.85);
-    this.rock(-300, 340, 0.7);
+    // 背景（与主页一致）
+    const bgNode = node2d(root, 'BG', 750, 750, 0, 292);
+    if (this.bgFrame) {
+      const sp = bgNode.addComponent(Sprite);
+      sp.sizeMode = Sprite.SizeMode.CUSTOM;
+      sp.spriteFrame = this.bgFrame;
+    }
+    const gnd = gfx(root, 'Ground');
+    blob(gnd, '#23BF76', () => gnd.rect(-375, -502, 750, 419), '#23BF76', 0);
 
-    const wall = node2d(root, 'Wall', 130, 300, BATTLE.wallX, 0);
-    this.wallBody = wall.addComponent(Graphics);
-    this.paintWall(false);
-    const roofL = gfx(wall, 'RoofL', 0, 0);
-    blob(roofL, '#C98C4A', () => {
-      roofL.moveTo(-78, 60); roofL.lineTo(0, 150); roofL.lineTo(78, 60); roofL.close();
-    }, COLORS.ink, 6);
-    const doorL = gfx(wall, 'DoorL', 0, 0);
-    blob(doorL, '#5A3E1B', () => doorL.roundRect(-22, -150, 44, 70, 8), COLORS.ink, 4);
+    // 曲线道路
+    const RP0 = { x: -430, y: -230 }, RP1 = { x: -130, y: -230 }, RP2 = { x: 60, y: 0 }, RP3 = { x: 430, y: 0 };
+    const rAt = (t: number) => {
+      const u = 1 - t;
+      return {
+        x: u * u * u * RP0.x + 3 * u * u * t * RP1.x + 3 * u * t * t * RP2.x + t * t * t * RP3.x,
+        y: u * u * u * RP0.y + 3 * u * u * t * RP1.y + 3 * u * t * t * RP2.y + t * t * t * RP3.y,
+      };
+    };
+    const roadG = gfx(root, 'Road');
+    roadG.fillColor = hex('#C9A26F');
+    roadG.moveTo(-430, -230 - 74);
+    for (let i = 0; i <= 30; i++) {
+      const t = i / 30;
+      const c = rAt(t);
+      roadG.lineTo(c.x, c.y - 74);
+    }
+    for (let i = 30; i >= 0; i--) {
+      const t = i / 30;
+      const c = rAt(t);
+      roadG.lineTo(c.x, c.y + 74);
+    }
+    roadG.close();
+    roadG.fill();
+
+    const topLine = gfx(root, 'RoadTop');
+    topLine.strokeColor = hex('#6B4A2A');
+    topLine.lineWidth = 5;
+    for (let i = 0; i <= 30; i++) {
+      const t = i / 30;
+      const c = rAt(t);
+      if (i === 0) topLine.moveTo(c.x, c.y + 74); else topLine.lineTo(c.x, c.y + 74);
+    }
+    topLine.stroke();
+
+    // 我方城堡
+    const wall = node2d(root, 'Wall', 220, 220, BATTLE.wallX, this.roadY(BATTLE.wallX));
+    wall.setScale(0.72, 0.72, 1);
+    this.drawFort(wall, '#E05B5B');
+    this.wallBody = wall;
     for (let i = 0; i < BATTLE.wallHp; i++) {
-      const seg = node2d(root, `Seg${i}`, 20, 44, BATTLE.wallX + 72, 96 - i * 52);
+      const seg = node2d(root, 'Seg' + i, 20, 44, BATTLE.wallX + 4, this.roadY(BATTLE.wallX) + 96 - i * 40);
       const sg = seg.addComponent(Graphics);
-      blob(sg, COLORS.hpGood, () => sg.roundRect(-10, -22, 20, 44, 5), COLORS.ink, 4);
+      blob(sg, COLORS.hpGood, () => sg.roundRect(-9, -18, 18, 36, 5), COLORS.ink, 3);
       this.wallSegs.push(seg);
     }
 
-    const castle = node2d(root, 'Castle', 130, 300, BATTLE.castleX, 0);
-    const cg = castle.addComponent(Graphics);
-    blob(cg, '#B89BC9', () => cg.roundRect(-55, -150, 110, 300, 8), COLORS.ink, 6);
-    const roofR = gfx(castle, 'RoofR', 0, 0);
-    blob(roofR, '#8E5FA8', () => {
-      roofR.moveTo(-78, 60); roofR.lineTo(0, 150); roofR.lineTo(78, 60); roofR.close();
-    }, COLORS.ink, 6);
-    const doorR = gfx(castle, 'DoorR', 0, 0);
-    blob(doorR, '#3A2A4A', () => doorR.roundRect(-22, -150, 44, 70, 8), COLORS.ink, 4);
-
-    const bg = node2d(root, 'CastleHpBg', 130, 16, BATTLE.castleX, 178);
-    const bgg = bg.addComponent(Graphics);
-    blob(bgg, '#1B2430', () => bgg.roundRect(-65, -8, 130, 16, 8), COLORS.ink, 4);
-    this.castleFill = node2d(root, 'CastleHpFill', 130, 16, BATTLE.castleX - 65, 178);
-    const cfg = this.castleFill.addComponent(Graphics);
-    blob(cfg, COLORS.hpBad, () => cfg.roundRect(0, -6, 130, 12, 6), COLORS.hpBad, 0);
+    // 敌方城堡
+    const castle = node2d(root, 'Castle', 220, 220, BATTLE.castleX, this.roadY(BATTLE.castleX));
+    castle.setScale(0.72, 0.72, 1);
+    this.drawFort(castle, '#6B3FA0');
+    this.castleFill = castle;
   }
 
-  private paintWall(hurt: boolean) {
-    if (!this.wallBody || !this.wallBody.isValid) return;
-    const g = this.wallBody;
-    g.clear();
-    blob(g, hurt ? COLORS.wallHurt : COLORS.stone, () => g.roundRect(-55, -150, 110, 300, 8), COLORS.ink, 6);
-  }
+  private paintWall(_broken: boolean) { /* 由 drawFort 负责外观 */ }
 
-  private tree(x: number, y: number, s: number) {
-    const t = gfx(this.node, 'Trunk', x, y - 26 * s);
-    blob(t, '#8B5A2B', () => t.rect(-6 * s, -18 * s, 12 * s, 36 * s), COLORS.ink, 4);
-    const l = gfx(this.node, 'Leaf', x, y + 16 * s);
-    blob(l, COLORS.grassDark, () => l.circle(0, 0, 30 * s), COLORS.ink, 4);
-  }
-
-  private rock(x: number, y: number, s: number) {
-    const r = gfx(this.node, 'Rock', x, y);
-    blob(r, COLORS.stone, () => r.roundRect(-28 * s, -16 * s, 56 * s, 32 * s, 12 * s), COLORS.ink, 4);
-  }
-
-  // ---------- HUD：左上我方 / 右上敌方 ----------
   private buildHud() {
     const bar = node2d(this.node, 'Hud', 750, 120, 0, 602);
     const g = bar.addComponent(Graphics);
@@ -361,7 +436,7 @@ export class WarwarBattle extends Component {
     if (!n) n = node2d(this.node, side + '_' + kind, def.size, def.size, spawnX, jitter);
     n.active = true;
     n.setScale(1, 1, 1);
-    n.setPosition(spawnX, jitter, 0);
+    n.setPosition(spawnX, this.roadY(spawnX), 0);
 
     if (!reused) {
       this.paintUnit(n, kind, side, def.size);
@@ -572,7 +647,7 @@ export class WarwarBattle extends Component {
       }
       const nx = Math.max(BATTLE.wallX + 60,
         Math.min(BATTLE.castleX - 62, p.x + (u.side === 'player' ? 1 : -1) * u.speed * step));
-      u.node.setPosition(nx, p.y, 0);
+      u.node.setPosition(nx, this.roadY(nx), 0);
     }
 
     const hitting: Unit[] = [];
