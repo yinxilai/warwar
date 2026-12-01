@@ -65,11 +65,12 @@ export class WarwarMap extends Component {
   }
 
   private buildHome() {
-    // 背景：Kenney 艺术家绘制的 天空+远山+草地（一体图，衔接自然）
-    this.put('bgGrass', 0, 292, 750, 750);
-    // 下方延伸草地（取图底部同色，无缝衔接）
+    // 天空（参照图平涂色）
+    const sky = gfx(this.node, 'Sky');
+    blob(sky, '#A6E1F5', () => sky.rect(-375, -60, 750, 727), '#A6E1F5', 0);
+    // 草地（参照图采样的绿色 #0AC06E）
     const gnd = gfx(this.node, 'Ground');
-    blob(gnd, '#23BF76', () => gnd.rect(-375, -502, 750, 419), '#23BF76', 0);
+    blob(gnd, '#0AC06E', () => gnd.rect(-375, -502, 750, 442), '#0AC06E', 0);
 
     // 道路：沿曲线生成宽度变化的多边形，边缘自然起伏
     const RP0 = { x: -262, y: -230 }, RP1 = { x: -90, y: -230 }, RP2 = { x: 70, y: 0 }, RP3 = { x: 262, y: 0 };
@@ -107,7 +108,7 @@ export class WarwarMap extends Component {
     };
 
     const road = gfx(this.node, 'Road');
-    buildRoad(road, 0, '#D9B478');
+    buildRoad(road, 0, '#C9A26F');
 
     // 上边界双线（下边界无描边）
     const strokeTop = (g: Graphics, color: string, w: number, lift: number) => {
@@ -132,14 +133,14 @@ export class WarwarMap extends Component {
       g.stroke();
     };
     const topLine = gfx(this.node, 'RoadTopLine');
-    strokeTop(topLine, '#8E6634', 8, 0);
+    strokeTop(topLine, '#A57F49', 8, 0);
     const topHi = gfx(this.node, 'RoadTopHi');
-    strokeTop(topHi, '#EBCB9B', 3, 7);
+    strokeTop(topHi, '#E3C08A', 3, 7);
 
     // 路面脏污（让土路不那么平）
     const dirt = gfx(this.node, 'Dirt');
     for (const q of [[-150, -215, 26, 10], [-40, -170, 30, 12], [90, -105, 24, 9], [170, -40, 28, 11]]) {
-      dirt.fillColor = hex('#C39A62');
+      dirt.fillColor = hex('#B98F5C');
       dirt.ellipse(q[0], q[1], q[2], q[3]);
       dirt.fill();
     }
