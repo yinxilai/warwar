@@ -311,7 +311,7 @@ export class WarwarBattle extends Component {
     const def = UNITS[kind];
     if (this.gold < def.cost) { toast(this, this.node, `金币不足（需要 ${def.cost}）`, 230); return; }
     this.gold -= def.cost;
-    this.spawnUnit(kind, 'player', BATTLE.wallX + 74);
+    this.spawnUnit(kind, 'player', BATTLE.wallX + 46);
     if (this.tutStep === 1) { this.tutStep = 2; this.showTut('② 士兵会自动前进攻击敌人'); }
   }
 
@@ -519,7 +519,7 @@ export class WarwarBattle extends Component {
       this.queue[0].delay -= dt;
       if (this.queue[0].delay <= 0) {
         const q = this.queue.shift();
-        if (q) this.spawnUnit(q.kind, 'enemy', BATTLE.castleX - 60);
+        if (q) this.spawnUnit(q.kind, 'enemy', BATTLE.castleX - 46);
       }
       return;
     }
