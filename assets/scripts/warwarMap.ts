@@ -171,27 +171,13 @@ export class WarwarMap extends Component {
     // 建筑
     this.drawCastle(-320, -232, '#E05B5B');
     this.drawCastle(320, 0, '#6B3FA0');
-
-    // 头顶血条 + 数字
-    const bar = (cx: number, cy: number, color: string, value: number) => {
-      const bg = gfx(this.node, 'HpBarBg', cx, cy);
-      blob(bg, '#1B2430', () => bg.roundRect(-56, -9, 112, 18, 9), '#10161E', 2);
-      const fill = gfx(this.node, 'HpBarFill', cx - 53, cy);
-      blob(fill, color, () => fill.roundRect(0, -6, 106, 12, 6), color, 0);
-      label(this.node, 'HpNum', String(value), cx, cy + 30, 26, '#FFFFFF', true);
-    };
-    bar(-262, -132, '#3DDC84', 100);
-    const lvDef = LEVELS[Math.min(this.currentLevel - 1, LEVELS.length - 1)];
-    bar(262, 56, '#E05B5B', lvDef ? lvDef.castleHp * 100 : 500);
-    // 植被
-
     // 小人 + 猫
-    const k1 = this.drawKid(-176, -256, '#C98C4A', 'stick', 0.5);
-    this.floatKid(k1, -256, 0);
-    const k2 = this.drawKid(-140, -262, '#7FB069', 'none', 0.45);
-    this.floatKid(k2, -262, 1.6);
-    const cat = this.drawCat(-120, -272, 0.38);
-    this.floatKid(cat, -272, 3.1);
+    const k1 = this.drawKid(-286, -238, '#C98C4A', 'stick', 0.5);
+    this.floatKid(k1, -238, 0);
+    const k2 = this.drawKid(-250, -246, '#7FB069', 'none', 0.45);
+    this.floatKid(k2, -246, 1.6);
+    const cat = this.drawCat(-268, -254, 0.38);
+    this.floatKid(cat, -254, 3.1);
 
   }
 
