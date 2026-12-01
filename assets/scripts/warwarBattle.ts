@@ -101,6 +101,11 @@ export class WarwarBattle extends Component {
     resources.load('home/bgGrass/spriteFrame', SpriteFrame, (err, sf) => {
       if (!err && sf) this.bgFrame = sf;
     });
+    for (const k of ['tile_coin', 'tile_gem']) {
+      resources.load('home/' + k + '/spriteFrame', SpriteFrame, (err, sf) => {
+        if (!err && sf) this.frames[k] = sf;
+      });
+    }
     for (const key of ['caveman_fist', 'caveman_stick']) {
       resources.load('sprites/' + key + '/spriteFrame', SpriteFrame, (err, sf) => {
         if (err || !sf) return;
@@ -225,6 +230,8 @@ export class WarwarBattle extends Component {
     const root = this.node;
 
     // 背景（与主页一致）
+    const skyFix = gfx(root, 'SkyFix');
+    blob(skyFix, '#A6E1F5', () => skyFix.rect(-375, -60, 750, 727), '#A6E1F5', 0);
     const bgNode = node2d(root, 'BG', 750, 750, 0, 292);
     if (this.bgFrame) {
       const sp = bgNode.addComponent(Sprite);
@@ -285,18 +292,12 @@ export class WarwarBattle extends Component {
       const num = label(root, 'HpNum', '', x, y, 16, '#FFFFFF', true);
       return { fill, num };
     };
-    const pb = makeBar(BATTLE.wallX, this.roadY(BATTLE.wallX) + 108, '#3DDC84');
+    const pb = makeBar(BATTLE.wallX, this.roadY(BATTLE.wallX) + 100, '#3DDC84');
     this.pBarFill = pb.fill;
     this.pBarNum = pb.num;
-    const eb = makeBar(BATTLE.castleX, this.roadY(BATTLE.castleX) + 108, '#E05B5B');
+    const eb = makeBar(BATTLE.castleX, this.roadY(BATTLE.castleX) + 100, '#E05B5B');
     this.eBarFill = eb.fill;
     this.eBarNum = eb.num;
-    for (let i = 0; i < BATTLE.wallHp; i++) {
-      const seg = node2d(root, 'Seg' + i, 20, 44, BATTLE.wallX + 4, this.roadY(BATTLE.wallX) + 96 - i * 40);
-      const sg = seg.addComponent(Graphics);
-      blob(sg, COLORS.hpGood, () => sg.roundRect(-9, -18, 18, 36, 5), COLORS.ink, 3);
-      this.wallSegs.push(seg);
-    }
 
     // 敌方城堡
     const castle = node2d(root, 'Castle', 220, 220, BATTLE.castleX, this.roadY(BATTLE.castleX));
@@ -308,34 +309,25 @@ export class WarwarBattle extends Component {
   private paintWall(_broken: boolean) { /* 由 drawFort 负责外观 */ }
 
   private buildHud() {
-    const bar = node2d(this.node, 'Hud', 750, 120, 0, 602);
+    const bar = node2d(this.node, 'Hud', 750, 150, 0, 592);
     const g = bar.addComponent(Graphics);
-    blob(g, COLORS.bar, () => g.rect(-375, -60, 750, 120), COLORS.ink, 0);
+    blob(g, '#3F4A5A', () => g.rect(-375, -75, 750, 150), '#2B333F', 0);
 
-    // 我方城堡血量（左上）
-    const left = node2d(bar, 'WallHp', 190, 92, -272, 0);
-    const lg = left.addComponent(Graphics);
-    blob(lg, '#1E3A2A', () => lg.roundRect(-95, -46, 190, 92, 16), '#4FD1C5', 3);
-    const lIcon = gfx(left, 'Ic', -64, 0);
-    blob(lIcon, COLORS.stone, () => lIcon.roundRect(-16, -18, 32, 36, 6), COLORS.ink, 3);
-    this.wallLabel = label(left, 'V', `${this.wallHp}`, 16, 0, 38, COLORS.good, true);
+    const icon = (key: string, x: number, size: number) => {
+      const sf = this.frames[key];
+      if (!sf) return;
+      const n = node2d(bar, key, size, size, x, -34);
+      const sp = n.addComponent(Sprite);
+      sp.sizeMode = Sprite.SizeMode.CUSTOM;
+      sp.spriteFrame = sf;
+    };
+    icon('tile_coin', -292, 44);
+    this.goldLabel = label(bar, 'Gold', `${BATTLE.goldStart}`, -240, -34, 28, '#FFFFFF', true);
+    icon('tile_gem', 236, 42);
+    label(bar, 'Gem', `${Save.diamond}`, 288, -34, 28, '#FFFFFF', true);
+    this.waveLabel = label(bar, 'Wave', `第 ${this.level} 关 · 第 1 波`, 0, -30, 26, '#FFFFFF', true);
 
-    // 敌方城堡血量（右上）
-    const right = node2d(bar, 'CastleHpNum', 190, 92, 272, 0);
-    const rg = right.addComponent(Graphics);
-    blob(rg, '#3A1E28', () => rg.roundRect(-95, -46, 190, 92, 16), '#F08A8A', 3);
-    const rIcon = gfx(right, 'Ic', -64, 0);
-    blob(rIcon, COLORS.enemyStone, () => rIcon.roundRect(-16, -18, 32, 36, 6), COLORS.ink, 3);
-    this.castleLabel = label(right, 'V', `${this.castleHp}`, 16, 0, 38, COLORS.hpBad, true);
-
-    // 中间：金币 + 波次
-    this.waveLabel = label(bar, 'Wave', `第 ${this.level} 关 · 第 1 波`, 0, 22, 22, COLORS.text, true);
-    const coin = gfx(bar, 'GoldIc', -50, -30);
-    blob(coin, COLORS.gold, () => coin.circle(0, 0, 12), COLORS.ink, 3);
-    this.goldLabel = label(bar, 'Gold', `${BATTLE.goldStart}`, 10, -30, 22, COLORS.gold, true);
-
-    // 暂停（右上角外侧）
-    const pause = node2d(this.node, 'Pause', 76, 76, 320, 500);
+    const pause = node2d(this.node, 'Pause', 76, 76, 320, 470);
     const pg = pause.addComponent(Graphics);
     blob(pg, COLORS.panelLight, () => pg.roundRect(-36, -36, 72, 72, 16), COLORS.ink, 4);
     const b1 = gfx(pause, 'P1', -9, 0);
