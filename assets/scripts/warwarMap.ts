@@ -70,9 +70,17 @@ export class WarwarMap extends Component {
     blob(sky, '#BFE9F7', () => sky.rect(-375, 40, 750, 630), '#BFE9F7', 0);
     // 远山
     this.put('hills', 0, 150, 900, 330, 1.15);
-    // 地面
-    const ground = gfx(this.node, 'Ground');
-    blob(ground, '#EBCF9B', () => ground.rect(-375, -667, 750, 740), '#D9BC7F', 0);
+    // 草地
+    const grass = gfx(this.node, 'Grass');
+    blob(grass, '#7EC850', () => grass.rect(-375, -667, 750, 800), '#63AE3C', 0);
+    // 中间的土路（连接两座城堡）
+    const road = gfx(this.node, 'Road');
+    blob(road, '#C9A063', () => road.rect(-375, -80, 750, 160), '#AD7F45', 0);
+    const edge = gfx(this.node, 'RoadEdge');
+    blob(edge, '#AD7F45', () => {
+      edge.rect(-375, 74, 750, 8);
+      edge.rect(-375, -84, 750, 8);
+    }, '#8E6634', 0);
     // 太阳
     this.put('sun', 250, 470, 120, 120);
     // 云
@@ -87,12 +95,12 @@ export class WarwarMap extends Component {
     this.put('bush2', 60, -190, 130, 65, 0.9);
     this.put('bushOrange1', 330, -230, 120, 60, 0.9);
     // 小人 + 猫
-    const k1 = this.drawKid(-150, -160, '#C98C4A', 'stick', 1);
-    this.floatKid(k1, -160, 0);
-    const k2 = this.drawKid(-70, -180, '#7FB069', 'none', 0.85);
-    this.floatKid(k2, -180, 1.6);
-    const cat = this.drawCat(-108, -212, 0.75);
-    this.floatKid(cat, -212, 3.1);
+    const k1 = this.drawKid(-150, -54, '#C98C4A', 'stick', 1);
+    this.floatKid(k1, -54, 0);
+    const k2 = this.drawKid(-70, -74, '#7FB069', 'none', 0.85);
+    this.floatKid(k2, -74, 1.6);
+    const cat = this.drawCat(-108, -104, 0.75);
+    this.floatKid(cat, -104, 3.1);
 
     // 关卡切换
     const left = node2d(this.node, 'Left', 70, 80, -240, -400);
