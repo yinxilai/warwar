@@ -65,15 +65,14 @@ export class WarwarMap extends Component {
   }
 
   private buildHome() {
-    // 天空（参照图平涂色）
-    const sky = gfx(this.node, 'Sky');
-    blob(sky, '#A6E1F5', () => sky.rect(-375, -60, 750, 727), '#A6E1F5', 0);
-    // 草地（参照图采样的绿色 #0AC06E）
+    // 背景：天空 + 远山（保持不变）
+    this.put('bgGrass', 0, 292, 750, 750);
+    // 下方草地：取背景图底部同色，衔接无缝
     const gnd = gfx(this.node, 'Ground');
-    blob(gnd, '#0AC06E', () => gnd.rect(-375, -502, 750, 442), '#0AC06E', 0);
+    blob(gnd, '#23BF76', () => gnd.rect(-375, -502, 750, 419), '#23BF76', 0);
 
     // 道路：沿曲线生成宽度变化的多边形，边缘自然起伏
-    const RP0 = { x: -430, y: -230 }, RP1 = { x: -140, y: -230 }, RP2 = { x: 60, y: 0 }, RP3 = { x: 430, y: 0 };
+    const RP0 = { x: -262, y: -230 }, RP1 = { x: -90, y: -230 }, RP2 = { x: 70, y: 0 }, RP3 = { x: 262, y: 0 };
     const rAt = (t: number) => {
       const u = 1 - t;
       return {
