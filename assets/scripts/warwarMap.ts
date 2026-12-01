@@ -210,12 +210,27 @@ export class WarwarMap extends Component {
   /** 左上角：每日宝箱 */
   private buildChest() {
     label(this.node, 'ChestTip', '每日宝箱', -250, 136, 22, '#FFFFFF', true);
-    label(this.node, 'ChestNum', Save.chestReady() ? '免费 +20' : ('广告 +20  ' + (2 - Save.chestAdsLeft()) + '/2'), -250, 108, 18, '#E9CFA4', true);
+    label(this.node, 'ChestNum', Save.chestReady() ? '免费 +20' : (Save.chestAdsLeft() > 0 ? ('广告 +20  ' + Save.chestAdsLeft() + '/2') : '明天再来'), -250, 108, 18, '#E9CFA4', true);
+    const state = Save.chestReady() ? 1 : (Save.chestAdsLeft() > 0 ? 2 : 3);
+    const bodyColor = state === 1 ? '#B8862B' : (state === 2 ? '#8E7B4A' : '#7C8288');
+    const trimColor = state === 1 ? '#F5C542' : (state === 2 ? '#C9B26A' : '#9AA0A6');
     const box = node2d(this.node, 'Chest', 120, 100, -250, 50);
     const g = box.addComponent(Graphics);
-    blob(g, '#B8862B', () => g.roundRect(-46, -34, 92, 70, 10), COLORS.ink, 4);
-    blob(g, '#F5C542', () => g.rect(-46, -2, 92, 12), COLORS.ink, 3);
-    blob(g, '#F5C542', () => g.circle(0, -18, 11), COLORS.ink, 3);
+    blob(g, bodyColor, () => g.roundRect(-46, -34, 92, 70, 10), COLORS.ink, 4);
+    blob(g, trimColor, () => g.rect(-46, -2, 92, 12), COLORS.ink, 3);
+    blob(g, trimColor, () => g.circle(0, -18, 11), COLORS.ink, 3);
+
+    if (state === 1) {
+      const dot = gfx(box, 'Dot', 40, 30);
+      blob(dot, '#E05B5B', () => dot.circle(0, 0, 10), '#FFFFFF', 3);
+      const pulse = () => {
+        if (!box.isValid) return;
+        const sc = 1 + Math.sin(Date.now() / 420) * 0.05;
+        box.setScale(sc, sc, 1);
+        this.scheduleOnce(pulse, 0.05);
+      };
+      pulse();
+    }
     box.on(Node.EventType.TOUCH_END, () => {
       if (!debounceTap('daily_chest')) return;
       const got = Save.claimChest();
