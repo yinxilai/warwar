@@ -43,7 +43,7 @@ export class WarwarMap extends Component {
   private rebuild() {
     this.node.destroyAllChildren();
     const bg = gfx(this.node, 'BG');
-    blob(bg, '#D8B77C', () => bg.rect(-375, -667, 750, 1334), '#C6A268', 0);
+    blob(bg, '#F3E2C0', () => bg.rect(-375, -667, 750, 1334), '#E4CEA2', 0);
     if (this.view === 'home') this.buildHome();
     else this.buildLadder();
     this.buildTopBar();
@@ -62,6 +62,8 @@ export class WarwarMap extends Component {
     const temple = node2d(this.node, 'Temple', 170, 200, -280, -150);
     const tg = temple.addComponent(Graphics);
     blob(tg, '#EDEFF2', () => tg.rect(-55, 0, 110, 120), COLORS.ink, 5);
+    const win = gfx(temple, 'Window');
+    blob(win, '#9BD9F0', () => win.roundRect(-16, 42, 32, 30, 6), COLORS.ink, 3);
     const roof = gfx(temple, 'Roof');
     blob(roof, '#EDEFF2', () => {
       roof.moveTo(-75, 120); roof.lineTo(0, 166); roof.lineTo(75, 120); roof.close();
@@ -76,34 +78,6 @@ export class WarwarMap extends Component {
     const flag = gfx(tower, 'Flag');
     blob(flag, '#E06B5B', () => flag.rect(3, 148, 42, 22), COLORS.ink, 4);
 
-    if (this.art['houseSmall1']) {
-      const hn = node2d(this.node, 'HouseArt', 170, 120, -290, -52);
-      const hs = hn.addComponent(Sprite);
-      hs.sizeMode = Sprite.SizeMode.CUSTOM;
-      hs.spriteFrame = this.art['houseSmall1'];
-    }
-    if (this.art['castleSmall']) {
-      const cn = node2d(this.node, 'CastleArt', 200, 158, 292, -34);
-      const cs = cn.addComponent(Sprite);
-      cs.sizeMode = Sprite.SizeMode.CUSTOM;
-      cs.spriteFrame = this.art['castleSmall'];
-    }
-    // 草叶：Kenney 素材，固定错落位置
-    const grassAt: number[][] = [
-      [-300, 90, 1.3, -6], [-80, 60, 0.9, 4], [95, 130, 1.4, 8], [235, 40, 0.8, -10],
-      [-255, -320, 1.2, 5], [55, -290, 1.0, -4], [275, -240, 1.3, 9], [-40, -510, 0.9, -7],
-      [205, -530, 1.1, 3], [-315, -60, 1.0, 12], [330, 220, 0.85, -5], [-140, -180, 0.95, 6],
-    ];
-    for (const q of grassAt) {
-      const sf = this.art['grass1'];
-      if (!sf) break;
-      const gn = node2d(this.node, 'Grass', 40, 46, q[0], q[1]);
-      const gs = gn.addComponent(Sprite);
-      gs.sizeMode = Sprite.SizeMode.CUSTOM;
-      gs.spriteFrame = sf;
-      gn.setScale(q[2], q[2], 1);
-      gn.angle = q[3];
-    }
     this.buildClouds();
     const k1 = this.drawKid(-250, -120, '#C98C4A', 'stick', 1);
     this.floatKid(k1, -120, 0);
