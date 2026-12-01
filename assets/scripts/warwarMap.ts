@@ -131,6 +131,14 @@ export class WarwarMap extends Component {
       }
       g.stroke();
     };
+    // 接触阴影：路面两侧向内的暗部，产生“嵌进草地”的层次
+    const shTop = gfx(this.node, 'RoadShadowTop');
+    strokeTop(shTop, '#6E4E28', 26, 3);
+    shTop.node.addComponent(UIOpacity).opacity = 45;
+    const shBot = gfx(this.node, 'RoadShadowBot');
+    strokeBottom(shBot, '#6E4E28', 26, 0);
+    shBot.node.addComponent(UIOpacity).opacity = 45;
+
     const topBand = gfx(this.node, 'RoadTopBand');
     strokeTop(topBand, '#E9CFA4', 14, 4);
     const strokeBottom = (g: Graphics, color: string, w: number) => {
@@ -158,12 +166,17 @@ export class WarwarMap extends Component {
     const topLine = gfx(this.node, 'RoadTopLine');
     strokeTop(topLine, '#6B4A2A', 6, 0);
     const botLine = gfx(this.node, 'RoadBotLine');
-    strokeBottom(botLine, '#B08A58', 4);
+    strokeBottom(botLine, '#C09A66', 3);
 
     // 建筑
     const p1 = this.put('houseSmall1', -262, -230, 190, 127, 1);
     if (p1) p1.setScale(-1, 1, 1);
     this.put('houseSmall1', 262, 0, 190, 127, 1);
+    for (const hx of [-262, 262]) {
+      const sh = gfx(this.node, 'HouseShadow', hx, hx < 0 ? -296 : -66);
+      blob(sh, '#000000', () => sh.ellipse(0, 0, 96, 14), '#000000', 0);
+      sh.node.addComponent(UIOpacity).opacity = 38;
+    }
 
     // 头顶血条 + 数字
     const bar = (cx: number, cy: number, color: string, value: number) => {
