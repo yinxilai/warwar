@@ -75,7 +75,7 @@ export class WarwarMap extends Component {
 
     // 草地（深绿）：从山脚开始
     const grass = gfx(this.node, 'Grass');
-    blob(grass, '#3F8F3A', () => grass.rect(-375, -667, 750, 577), '#357A31', 0);
+    blob(grass, '#3F8F3A', () => grass.rect(-375, -667, 750, 607), '#357A31', 0);
     // 中间的土路（连接两座城堡）
     const road = gfx(this.node, 'Road');
     blob(road, '#C9A063', () => road.rect(-375, -458, 750, 160), '#AD7F45', 0);
