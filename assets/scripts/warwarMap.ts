@@ -75,7 +75,7 @@ export class WarwarMap extends Component {
 
     // 草地（深绿）：从山脚开始
     const grass = gfx(this.node, 'Grass');
-    blob(grass, '#3F8F3A', () => grass.rect(-375, -667, 750, 787), '#357A31', 0);
+    blob(grass, '#2ECB70', () => grass.rect(-375, -667, 750, 787), '#23A75B', 0);
     // 中间的土路（连接两座城堡）
     const road = gfx(this.node, 'Road');
     blob(road, '#C9A063', () => road.rect(-375, -458, 750, 160), '#AD7F45', 0);
@@ -89,6 +89,18 @@ export class WarwarMap extends Component {
     const p1 = this.put('houseSmall1', -262, -356, 190, 127, 1);
     if (p1) p1.setScale(-1, 1, 1);
     this.put('houseSmall1', 262, -356, 190, 127, 1);
+
+    // 头顶血条 + 数字
+    const bar = (cx: number, color: string, value: number) => {
+      const bg = gfx(this.node, 'HpBarBg', cx, -258);
+      blob(bg, '#1B2430', () => bg.roundRect(-56, -9, 112, 18, 9), '#10161E', 2);
+      const fill = gfx(this.node, 'HpBarFill', cx - 53, -258);
+      blob(fill, color, () => fill.roundRect(0, -6, 106, 12, 6), color, 0);
+      label(this.node, 'HpNum', String(value), cx, -284, 26, '#FFFFFF', true);
+    };
+    bar(-262, '#3DDC84', 100);
+    const lvDef = LEVELS[Math.min(this.currentLevel - 1, LEVELS.length - 1)];
+    bar(262, '#E05B5B', lvDef ? lvDef.castleHp * 100 : 500);
     // 植被
     this.put('treePine', -330, -200, 130, 300, 0.8);
     this.put('tileStone', -60, -230, 90, 120, 0.8);
