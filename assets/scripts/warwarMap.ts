@@ -169,8 +169,8 @@ export class WarwarMap extends Component {
     shBot.node.addComponent(UIOpacity).opacity = 45;
 
     // 建筑
-    this.drawCastle(-262, -246, '#E05B5B');
-    this.drawCastle(262, -14, '#6B3FA0');
+    this.drawCastle(-262, -232, '#E05B5B');
+    this.drawCastle(262, 0, '#6B3FA0');
 
     // 头顶血条 + 数字
     const bar = (cx: number, cy: number, color: string, value: number) => {
@@ -186,12 +186,12 @@ export class WarwarMap extends Component {
     // 植被
 
     // 小人 + 猫
-    const k1 = this.drawKid(-130, -266, '#C98C4A', 'stick', 0.72);
-    this.floatKid(k1, -266, 0);
-    const k2 = this.drawKid(-70, -278, '#7FB069', 'none', 0.64);
-    this.floatKid(k2, -278, 1.6);
-    const cat = this.drawCat(-100, -298, 0.55);
-    this.floatKid(cat, -298, 3.1);
+    const k1 = this.drawKid(-176, -256, '#C98C4A', 'stick', 0.5);
+    this.floatKid(k1, -256, 0);
+    const k2 = this.drawKid(-140, -262, '#7FB069', 'none', 0.45);
+    this.floatKid(k2, -262, 1.6);
+    const cat = this.drawCat(-120, -272, 0.38);
+    this.floatKid(cat, -272, 3.1);
 
   }
 
@@ -603,6 +603,7 @@ export class WarwarMap extends Component {
   /** 代码绘制的小城堡 */
   private drawCastle(x: number, y: number, flag: string) {
     const root = node2d(this.node, 'Castle', 220, 220, x, y);
+    root.setScale(0.72, 0.72, 1);
     const ink = COLORS.ink;
     const stone = '#D7DEE6';
     const stoneDark = '#B4BFCB';
