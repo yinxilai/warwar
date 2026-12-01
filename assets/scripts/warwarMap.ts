@@ -179,7 +179,7 @@ export class WarwarMap extends Component {
       blob(bg, '#1B2430', () => bg.roundRect(-56, -9, 112, 18, 9), '#10161E', 2);
       const fill = gfx(this.node, 'HpBarFill', cx - 53, cy);
       blob(fill, color, () => fill.roundRect(0, -6, 106, 12, 6), color, 0);
-      label(this.node, 'HpNum', String(value), cx, cy - 26, 26, '#FFFFFF', true);
+      label(this.node, 'HpNum', String(value), cx, cy + 30, 26, '#FFFFFF', true);
     };
     bar(-262, -132, '#3DDC84', 100);
     const lvDef = LEVELS[Math.min(this.currentLevel - 1, LEVELS.length - 1)];
