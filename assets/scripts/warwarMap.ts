@@ -23,7 +23,7 @@ export class WarwarMap extends Component {
   private battle: WarwarBattle | null = null;
 
   onLoad() {
-    for (const k of ['houseSmall1', 'castleSmall', 'sun', 'cloud1', 'cloud2', 'treePine', 'treeSmall_green1', 'bush1', 'bush2', 'bushOrange1', 'hills', 'tile_coin', 'tile_gem', 'castleWall', 'tileStone']) {
+    for (const k of ['houseSmall1', 'castleSmall', 'sun', 'cloud1', 'cloud2', 'treePine', 'treeSmall_green1', 'bush1', 'bush2', 'bushOrange1', 'hills', 'tile_coin', 'tile_gem', 'castleWall', 'tileStone', 'bgGrass']) {
       resources.load('home/' + k + '/spriteFrame', SpriteFrame, (err, sf) => {
         if (!err && sf) {
           this.art[k] = sf;
@@ -65,38 +65,12 @@ export class WarwarMap extends Component {
   }
 
   private buildHome() {
-    // 天空
-    const sky = gfx(this.node, 'Sky');
-    blob(sky, '#BFE9F7', () => sky.rect(-375, -90, 750, 760), '#BFE9F7', 0);
-    // 远山
-    this.put('hills', 0, 100, 900, 330, 1.15);
-    // 云
-    this.buildClouds();
+    // 背景：Kenney 艺术家绘制的 天空+远山+草地（一体图，衔接自然）
+    this.put('bgGrass', 0, 292, 750, 750);
+    // 下方延伸草地（取图底部同色，无缝衔接）
+    const gnd = gfx(this.node, 'Ground');
+    blob(gnd, '#23BF76', () => gnd.rect(-375, -502, 750, 419), '#23BF76', 0);
 
-    // 草地（深绿）：从山脚开始
-    const grass = gfx(this.node, 'Grass');
-    blob(grass, '#2ECB70', () => grass.rect(-375, -502, 750, 622), '#23A75B', 0);
-
-    // 山脚阴影（让山压住草地，产生接触感）
-    const shade = gfx(this.node, 'HillShade', 0, 118);
-    blob(shade, '#1F7A45', () => shade.ellipse(0, 0, 400, 26), '#1F7A45', 0);
-    shade.node.addComponent(UIOpacity).opacity = 46;
-
-    // 草地边缘：不规则草叶，边缘与山体咬合
-    const fringe = gfx(this.node, 'GrassFringe');
-    fringe.fillColor = hex('#27B364');
-    fringe.moveTo(-380, 112);
-    let seed = 7;
-    for (let x = -380; x <= 380; x += 14) {
-      seed = (seed * 1103515245 + 12345) % 2147483648;
-      const h = 6 + (seed % 16);
-      fringe.lineTo(x, 124 + h);
-      fringe.lineTo(x + 7, 118);
-    }
-    fringe.lineTo(380, 112);
-    fringe.close();
-    fringe.fill();
-    // 中间的土路（连接两座城堡）
     const roadEdge = gfx(this.node, 'RoadEdge');
     roadEdge.lineWidth = 168;
     roadEdge.strokeColor = hex('#8E6634');
