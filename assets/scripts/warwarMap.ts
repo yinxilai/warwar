@@ -188,19 +188,19 @@ export class WarwarMap extends Component {
     const total = LEVELS.length;
     const lvl = Math.min(this.currentLevel, total);
 
-    const btn = node2d(this.node, 'BattleBtn', 240, 80, 200, -462);
+    const btn = node2d(this.node, 'BattleBtn', 240, 80, 250, -412);
     const bg = btn.addComponent(Graphics);
     blob(bg, '#FFC94A', () => bg.roundRect(-120, -40, 240, 80, 18), '#B07E1E', 5);
     label(btn, 'T', '战斗', 0, 0, 30, '#5A3E10', true);
     btn.on(Node.EventType.TOUCH_END, () => this.play(this.currentLevel), this);
 
-    const lv = label(this.node, 'LevelText', '第 ' + lvl + ' 关', 200, -380, 24, '#FFFFFF', true);
-    const left = node2d(this.node, 'LvLeft', 70, 70, 108, -380);
+    const lv = label(this.node, 'LevelText', '第 ' + lvl + ' 关', 250, -330, 24, '#FFFFFF', true);
+    const left = node2d(this.node, 'LvLeft', 70, 70, 158, -330);
     const lg = left.addComponent(Graphics);
     blob(lg, '#FFFFFF', () => { lg.moveTo(12, 20); lg.lineTo(-12, 0); lg.lineTo(12, -20); lg.close(); }, '#4FA8D8', 4);
     lg.node.addComponent(UIOpacity).opacity = 220;
     left.on(Node.EventType.TOUCH_END, () => { this.changeLevel(-1); lv.string = '第 ' + Math.min(this.currentLevel, total) + ' 关'; }, this);
-    const right = node2d(this.node, 'LvRight', 70, 70, 292, -380);
+    const right = node2d(this.node, 'LvRight', 70, 70, 342, -330);
     const rg = right.addComponent(Graphics);
     blob(rg, '#FFFFFF', () => { rg.moveTo(-12, 20); rg.lineTo(12, 0); rg.lineTo(-12, -20); rg.close(); }, '#4FA8D8', 4);
     rg.node.addComponent(UIOpacity).opacity = 220;
@@ -209,9 +209,9 @@ export class WarwarMap extends Component {
 
   /** 左上角：每日宝箱 */
   private buildChest() {
-    label(this.node, 'ChestTip', '每日宝箱', -250, 236, 22, '#FFFFFF', true);
-    label(this.node, 'ChestNum', '0/1', -250, 208, 18, '#E9CFA4', true);
-    const box = node2d(this.node, 'Chest', 120, 100, -250, 150);
+    label(this.node, 'ChestTip', '每日宝箱', -250, 156, 22, '#FFFFFF', true);
+    label(this.node, 'ChestNum', '0/1', -250, 128, 18, '#E9CFA4', true);
+    const box = node2d(this.node, 'Chest', 120, 100, -250, 70);
     const g = box.addComponent(Graphics);
     blob(g, '#B8862B', () => g.roundRect(-46, -34, 92, 70, 10), COLORS.ink, 4);
     blob(g, '#F5C542', () => g.rect(-46, -2, 92, 12), COLORS.ink, 3);
