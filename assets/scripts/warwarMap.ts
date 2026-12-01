@@ -132,17 +132,9 @@ export class WarwarMap extends Component {
       g.stroke();
     };
     const topLine = gfx(this.node, 'RoadTopLine');
-    strokeTop(topLine, '#A57F49', 8, 0);
+    strokeTop(topLine, '#6B4A2A', 7, 0);
     const topHi = gfx(this.node, 'RoadTopHi');
-    strokeTop(topHi, '#E3C08A', 3, 7);
-
-    // 路面脏污（让土路不那么平）
-    const dirt = gfx(this.node, 'Dirt');
-    for (const q of [[-150, -215, 26, 10], [-40, -170, 30, 12], [90, -105, 24, 9], [170, -40, 28, 11]]) {
-      dirt.fillColor = hex('#B98F5C');
-      dirt.ellipse(q[0], q[1], q[2], q[3]);
-      dirt.fill();
-    }
+    strokeTop(topHi, '#D9B478', 3, 6);
 
     // 建筑
     const p1 = this.put('houseSmall1', -262, -230, 190, 127, 1);
